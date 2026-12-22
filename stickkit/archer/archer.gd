@@ -13,6 +13,8 @@ signal fired(arrow: Arrow)
 signal arrow_finished(arrow: Arrow)
 signal damaged(amount: float, source: Node)
 signal died
+## A kick connected with `target` (an Archer or a physics body).
+signal kicked(target: Node)
 
 enum Controller { HUMAN, AI, NONE }
 
@@ -123,6 +125,22 @@ enum Controller { HUMAN, AI, NONE }
 ## How fast a knockback's sideways speed dies away in the air (px/s^2).
 @export var knockback_drag := 500.0
 
+@export_group("Kicking")
+## Kick with the right mouse button or RB (MoveInput.consume_kick()).
+@export var can_kick := true
+## Damage to an archer hit by a kick.
+@export var kick_damage := 10.0
+## Throw given to a kicked archer (x is away from the kicker).
+@export var kick_knockback := Vector2(520, -320)
+## Impulse given to a loose physics body (a box flies off at about this / its mass).
+@export var kick_impulse := 950.0
+## How far in front of the hip the kick reaches (unscaled).
+@export var kick_reach := 82.0
+@export var kick_time := 0.34
+@export var kick_cooldown := 0.5
+## Physics layers a kick can push (loose boxes and the like).
+@export_flags_2d_physics var kick_mask := 1
+
 var figure: StickFigure
 var bow: Bow
 var aim: AimController
@@ -167,6 +185,11 @@ var _target_draw := 0.0
 var _reload_left := 0.0
 var _power := 0.0
 var _draw_time := 0.0
+## Time since the kick started (-1 = not kicking).
+var _kick_t := -1.0
+var _kick_hit_done := false
+var _kick_cool := 0.0
+var _ai_kick_wait := 0.0
 
 
 func _ready() -> void:
@@ -468,6 +491,7 @@ func _process(delta: float) -> void:
 	_cur_dir = Vector2.from_angle(lerp_angle(_cur_dir.angle(), _target_dir.angle(), k))
 	bow.draw_amount = lerpf(bow.draw_amount, _target_draw if _aiming else 0.0, minf(1.0, k * 1.5))
 	_update_walk(delta)
+	_update_kick(delta)
 	_update_body()
 	_update_pose()
 	if _aiming and show_trajectory and control == Controller.HUMAN and _power > 0.02:
@@ -592,6 +616,158 @@ func knockback(v: Vector2) -> void:
 	_knockback = true
 	_vy = minf(v.y, -200.0)
 	_vx = v.x
+
+
+## True while a kick is playing.
+func is_kicking() -> bool:
+	return _kick_t >= 0.0
+
+
+## Starts a kick if allowed (not on a ladder, sliding, dead or cooling down).
+## Returns true if it started.
+func kick() -> bool:
+	if not can_kick or dead or not active or climbing or sliding or _kick_t >= 0.0 or _kick_cool > 0.0:
+		return false
+	_kick_t = 0.0
+	_kick_hit_done = false
+	_kick_cool = kick_cooldown
+	return true
+
+
+## 0 = foot at rest, 1 = leg fully out. Chamber, snap out, hold, pull back.
+const _KICK_CHAMBER := 0.27
+const _KICK_OUT := 0.45
+const _KICK_HOLD := 0.65
+
+
+func _update_kick(delta: float) -> void:
+	_kick_cool = maxf(0.0, _kick_cool - delta)
+	if control == Controller.HUMAN and can_move and active and not dead and move.consume_kick():
+		kick()
+	elif control == Controller.AI:
+		_ai_kick(delta)
+	if _kick_t < 0.0:
+		return
+	if dead or climbing:
+		_kick_t = -1.0
+		return
+	_kick_t += delta
+	if not _kick_hit_done and _kick_t >= kick_time * _KICK_OUT * 0.9:
+		_kick_hit_done = true
+		_kick_hit()
+	if _kick_t >= kick_time:
+		_kick_t = -1.0
+
+
+## The computer kicks whoever comes within reach in front of it.
+func _ai_kick(delta: float) -> void:
+	_ai_kick_wait -= delta
+	if not active or dead or _ai_kick_wait > 0.0:
+		return
+	_ai_kick_wait = randf_range(0.15, 0.35)
+	for n in get_tree().get_nodes_in_group(&"archers"):
+		var other := n as Archer
+		if other == null or other == self or other.dead:
+			continue
+		var dx := (other.global_position.x - global_position.x) * facing
+		if dx > 0.0 and dx < (kick_reach + 10.0) * _scale() and absf(other.global_position.y - global_position.y) < 80.0 * _scale():
+			kick()
+			return
+
+
+## Where the kicking foot is aimed at full stretch (global).
+func kick_point() -> Vector2:
+	var hip := figure.bone_origin(&"ThighFront")
+	var sc := _scale()
+	return hip + Vector2(facing * kick_reach * sc, (6.0 if crouching else -4.0) * sc)
+
+
+## The kick lands: hurt and throw archers in front, push loose bodies, crack
+## fixed blocks.
+func _kick_hit() -> void:
+	var sc := _scale()
+	var hip := figure.bone_origin(&"ThighFront")
+	var near_x := global_position.x + facing * body_width * 0.3 * sc
+	var far_x := hip.x + facing * (kick_reach + 16.0) * sc
+	var top := hip.y - 34.0 * sc
+	var bottom := global_position.y - 2.0 * sc
+	var zone := Rect2(Vector2(minf(near_x, far_x), top), Vector2(absf(far_x - near_x), bottom - top))
+	var space := get_world_2d().direct_space_state
+	var hit_any := false
+	# Archers: by their standing box, so it works with or without world collision.
+	for n in get_tree().get_nodes_in_group(&"archers"):
+		var other := n as Archer
+		if other == null or other == self or other.dead:
+			continue
+		var osc := other._scale()
+		var w := other.body_width * osc
+		var box := Rect2(other.global_position + Vector2(-w * 0.5, -other._body_height() * osc), Vector2(w, other._body_height() * osc))
+		if not zone.intersects(box) or _kick_blocked(hip, other.global_position + Vector2(0, -60.0 * osc)):
+			continue
+		other.health.damage(kick_damage, self)
+		other.knockback(Vector2(facing * kick_knockback.x, kick_knockback.y) * osc)
+		HitSpark.spawn(get_parent(), Vector2(clampf(kick_point().x, box.position.x, box.end.x), kick_point().y), Color(1, 1, 1), 10)
+		kicked.emit(other)
+		hit_any = true
+	# Loose things and blocks.
+	var shape := RectangleShape2D.new()
+	shape.size = zone.size
+	var q := PhysicsShapeQueryParameters2D.new()
+	q.shape = shape
+	q.transform = Transform2D(0.0, zone.get_center())
+	q.collision_mask = kick_mask
+	q.exclude = _world_excludes()
+	var seen := {}
+	for hit in space.intersect_shape(q, 16):
+		var c: Object = hit.collider
+		if c == null or seen.has(c):
+			continue
+		seen[c] = true
+		var dir := Vector2(facing, -0.6).normalized()
+		if c.has_method(&"kicked"):
+			c.call(&"kicked", dir * kick_impulse, kick_point(), self)
+		elif c is RigidBody2D and not (c as RigidBody2D).freeze:
+			(c as RigidBody2D).apply_central_impulse(dir * kick_impulse * minf((c as RigidBody2D).mass, 1.0))
+		else:
+			continue
+		kicked.emit(c as Node)
+		hit_any = true
+	if hit_any:
+		for cam in get_tree().get_nodes_in_group(&"shake_camera"):
+			cam.call(&"shake", 0.25)
+
+
+## True if a wall (not a loose body) is between the hip and the target.
+func _kick_blocked(from: Vector2, to: Vector2) -> bool:
+	if not collide_with_world:
+		return false
+	var q := PhysicsRayQueryParameters2D.create(from, to, world_mask, _world_excludes())
+	var hit := get_world_2d().direct_space_state.intersect_ray(q)
+	return not hit.is_empty() and not (hit.collider is RigidBody2D)
+
+
+## How far out the kicking leg is now (0..1) and how high the knee is lifted.
+func _kick_extension() -> Vector2:
+	var u := _kick_t / kick_time
+	if u < _KICK_CHAMBER:
+		var k := smoothstep(0.0, 1.0, u / _KICK_CHAMBER)
+		return Vector2(0.0, k)  # knee comes up
+	if u < _KICK_OUT:
+		return Vector2(smoothstep(0.0, 1.0, (u - _KICK_CHAMBER) / (_KICK_OUT - _KICK_CHAMBER)), 1.0)
+	if u < _KICK_HOLD:
+		return Vector2(1.0, 1.0)
+	var back := 1.0 - smoothstep(0.0, 1.0, (u - _KICK_HOLD) / (1.0 - _KICK_HOLD))
+	return Vector2(back, back)
+
+
+func _pose_kick() -> void:
+	var e := _kick_extension()
+	var sc := _scale()
+	var hip := figure.bone_origin(&"ThighFront")
+	var rest := figure.bone_tip(&"ShinFront")
+	var chamber := hip + Vector2(facing * 22.0 * sc, 40.0 * sc)
+	var foot := rest.lerp(chamber, e.y if e.x <= 0.0 else 1.0).lerp(kick_point(), e.x)
+	figure.solve_two_bone_ik(&"ThighFront", &"ShinFront", foot, -1.0)
 
 
 func _floor_meta(key: StringName, default: Variant) -> Variant:
@@ -770,6 +946,8 @@ func _update_pose() -> void:
 		bow.global_position = hand
 		bow.global_rotation = dir.angle()
 		figure.solve_two_bone_ik(&"UpperArmBack", &"ForearmBack", bow.nock_global(), -1.0)
+		if _kick_t >= 0.0:
+			_pose_kick()
 	else:
 		bow.global_position = figure.bone_tip(&"ForearmFront")
 		var along := figure.bone_tip(&"ForearmFront") - figure.bone_origin(&"ForearmFront")

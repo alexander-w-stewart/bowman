@@ -3,7 +3,8 @@ extends Node
 ## Movement input with no InputMap needed: A/D (and the arrow keys) or the
 ## left stick / d-pad to walk, Space or the A button to jump.
 ## Read get_axis() each frame: -1 = left, 1 = right, 0 = no input.
-## consume_jump() returns true once per jump press.
+## consume_jump() returns true once per jump press; consume_kick() once per
+## kick press (right mouse button or RB).
 ## is_sprinting(): Shift or the left-stick click. Held by default; with
 ## sprint_toggle a press turns sprint on until pressed again or you stop moving.
 ## is_crouching(): S, the down arrow, d-pad down, or the left stick pushed down
@@ -36,9 +37,16 @@ extends Node
 @export_range(10.0, 170.0) var crouch_cone_deg := 90.0
 ## How far the stick must be pushed (0..1) to crouch.
 @export_range(0.1, 1.0) var crouch_stick_min := 0.5
+## Kick: this mouse button (with use_keyboard, the keyboard & mouse player) or
+## this joypad button. consume_kick() returns true once per press.
+@export var kick_mouse_button: MouseButton = MOUSE_BUTTON_RIGHT
+@export var kick_button: JoyButton = JOY_BUTTON_RIGHT_SHOULDER
+@export var kick_buffer_time := 0.1
 
 var _jump_was_down := false
 var _jump_buffer := 0.0
+var _kick_was_down := false
+var _kick_buffer := 0.0
 var _sprint_was_down := false
 var _sprint_on := false
 var _sprint_moved := false
@@ -50,9 +58,16 @@ func _ready() -> void:
 	# does not count as a jump afterwards.
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_jump_was_down = _jump_down()
+	_kick_was_down = _kick_down()
 
 
 func _process(delta: float) -> void:
+	var kd := _kick_down()
+	if kd and not _kick_was_down and enabled and not get_tree().paused:
+		_kick_buffer = kick_buffer_time
+	elif _kick_buffer > 0.0 and not get_tree().paused:
+		_kick_buffer -= delta
+	_kick_was_down = kd
 	var down := _jump_down()
 	if down and not _jump_was_down and enabled and not get_tree().paused:
 		_jump_buffer = jump_buffer_time
@@ -151,6 +166,24 @@ func consume_jump() -> bool:
 	if _jump_buffer > 0.0:
 		_jump_buffer = 0.0
 		return true
+	return false
+
+
+## True once for each kick press (kept for kick_buffer_time if not used).
+func consume_kick() -> bool:
+	if _kick_buffer > 0.0:
+		_kick_buffer = 0.0
+		return true
+	return false
+
+
+func _kick_down() -> bool:
+	if use_keyboard and kick_mouse_button != MOUSE_BUTTON_NONE and Input.is_mouse_button_pressed(kick_mouse_button):
+		return true
+	if use_joypad:
+		for d in _devices():
+			if Input.is_joy_button_pressed(d, kick_button):
+				return true
 	return false
 
 

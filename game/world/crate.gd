@@ -54,6 +54,8 @@ var _shape: CollisionShape2D
 var _hurt_cooldown := 0.0
 var _broken := false
 var _prev_velocity := Vector2.ZERO
+var _kicker: Node
+var _kicker_grace := 0.0
 
 
 func _ready() -> void:
@@ -88,6 +90,7 @@ func _rebuild() -> void:
 
 func _physics_process(delta: float) -> void:
 	_hurt_cooldown = maxf(0.0, _hurt_cooldown - delta)
+	_kicker_grace = maxf(0.0, _kicker_grace - delta)
 	# Contacts are reported after the bounce, so remember the speed before it.
 	_prev_velocity = linear_velocity
 
@@ -104,6 +107,26 @@ func on_arrow_hit(arrow: Arrow, point: Vector2) -> void:
 		arrow.stick_on_hit = false  # the box is gone; so is this arrow
 		_broken = true
 		shatter.call_deferred()
+
+
+## Called by Archer when its kick lands on this box: a loose box flies off
+## (small ones far, heavy ones barely), a fixed block cracks.
+func kicked(impulse: Vector2, point: Vector2, _by: Node) -> void:
+	if _broken:
+		return
+	if freeze:
+		hits += 1
+		queue_redraw()
+		if hits >= hits_to_break:
+			_broken = true
+			shatter.call_deferred()
+		return
+	sleeping = false
+	_kicker = _by
+	_kicker_grace = 0.4
+	# Light boxes get the full kick; heavy ones only as much as a light one.
+	apply_impulse(impulse * minf(mass, 1.0), (point - global_position) * 0.3)
+	angular_velocity += signf(impulse.x) * randf_range(3.0, 7.0) / maxf(mass, 1.0)
 
 
 ## Breaks the box into falling planks.
@@ -163,6 +186,8 @@ func _on_body_entered(body: Node) -> void:
 	var archer := body.get_parent() as Archer
 	if archer == null or archer.dead:
 		return
+	if archer == _kicker and _kicker_grace > 0.0:
+		return  # just kicked it: it leaves your foot, it does not hit you
 	var speed := maxf(linear_velocity.length(), _prev_velocity.length())
 	if speed < hurt_speed:
 		return

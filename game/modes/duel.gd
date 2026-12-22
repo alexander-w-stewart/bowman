@@ -154,10 +154,10 @@ func _ai_loop(i: int) -> void:
 		if a.can_shoot() and not a.ai.is_busy():
 			var foe := archers[1 - i]
 			a.ai_take_shot(foe.aim_point(), [foe.head_point()])
-			while is_instance_valid(a) and a.ai.is_busy():
+			while is_inside_tree() and is_instance_valid(a) and a.ai.is_busy():
 				await get_tree().process_frame
-			if not is_instance_valid(a):
-				return
+			if not is_inside_tree() or not is_instance_valid(a):
+				return  # the duel was left (back to the menu)
 			await get_tree().create_timer(randf_range(ai_pause.x, ai_pause.y), false).timeout
 		else:
 			await get_tree().create_timer(0.1, false).timeout
