@@ -5,6 +5,7 @@ const MAIN_MENU := "res://game/ui/main_menu.tscn"
 const HUNT := "res://game/modes/hunt.tscn"
 const DUEL := "res://game/modes/duel.tscn"
 const DUEL_SETUP := "res://game/ui/duel_setup.tscn"
+const SETTINGS := "res://game/ui/settings_menu.tscn"
 const SAVE_PATH := "user://bowman.cfg"
 
 ## Duel settings, chosen on the setup screen.
@@ -19,6 +20,10 @@ var duel := {
 	"p2_device": -2,
 }
 const UNSAVED_DUEL_KEYS := ["p1_device", "p2_device"]
+## General settings, changed on the Settings screen and saved.
+var settings := {
+	"sprint_toggle": false,  # false = hold to sprint, true = press to toggle
+}
 var hunt_best := 0
 var duel_wins := [0, 0]
 
@@ -28,6 +33,7 @@ func _ready() -> void:
 	_add_action(&"pause", [_key(KEY_ESCAPE), _key(KEY_P), _joy(JOY_BUTTON_START)])
 	_add_controller_ui()
 	_load()
+	get_tree().node_added.connect(_on_node_added)
 	# Command-line shortcuts for testing, after "--":  --duel-ai  --hunt
 	var args := OS.get_cmdline_user_args()
 	if "--duel-ai" in args:
@@ -60,6 +66,8 @@ func _load() -> void:
 		for k in duel.keys():
 			if k not in UNSAVED_DUEL_KEYS:
 				duel[k] = cfg.get_value("duel", k, duel[k])
+		for k in settings.keys():
+			settings[k] = cfg.get_value("settings", k, settings[k])
 
 
 func _save() -> void:
@@ -68,11 +76,29 @@ func _save() -> void:
 	for k in duel.keys():
 		if k not in UNSAVED_DUEL_KEYS:
 			cfg.set_value("duel", k, duel[k])
+	for k in settings.keys():
+		cfg.set_value("settings", k, settings[k])
 	cfg.save(SAVE_PATH)
 
 
 func save_settings() -> void:
 	_save()
+
+
+## Applies the settings to everything already in the scene tree.
+func apply_settings() -> void:
+	for n in get_tree().root.find_children("*", "MoveInput", true, false):
+		_apply_to(n)
+
+
+func _on_node_added(node: Node) -> void:
+	if node is MoveInput:
+		_apply_to(node)
+
+
+func _apply_to(node: Node) -> void:
+	if node is MoveInput:
+		node.sprint_toggle = settings.sprint_toggle
 
 
 ## Controller menu navigation: the d-pad and left stick move focus, A accepts,

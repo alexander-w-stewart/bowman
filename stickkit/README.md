@@ -33,7 +33,7 @@ drawing follows the hierarchy.
 | `HealthComponent` | `max_hp`, `damage()`, `heal()`, `reset()`; signals `damaged`, `changed`, `died`. |
 | `Hurtbox` | `Area2D` that forwards hits (× `damage_multiplier`) to the nearest `HealthComponent` up the tree; `part` tags it (e.g. `head`). |
 | `AimController` | Player aim input with no InputMap needed. Mouse: press, drag back, release. Joypad: pull right stick back, let go (or RT) to shoot; B / right-click cancels. Signals `aim_started`, `aim_changed(dir, power)`, `aim_released(dir, power)`, `aim_cancelled`. `joypad_device` picks a pad (-1 = any). |
-| `MoveInput` | Move input with no InputMap needed: A/D, arrow keys, left stick, d-pad; Space / pad A to jump. `get_axis()` returns -1..1, `consume_jump()` is true once per press (buffered). `joypad_device`, `deadzone`, `jump_key`, `jump_button`. |
+| `MoveInput` | Move input with no InputMap needed: A/D, arrow keys, left stick, d-pad; Space / pad A to jump; Shift / left-stick click to sprint. `get_axis()` returns -1..1, `consume_jump()` is true once per press (buffered), `is_sprinting()` (held by default; `sprint_toggle` makes a press switch it on until pressed again or movement stops). `joypad_device`, `deadzone`, `jump_key`, `jump_button`, `sprint_key`, `sprint_button`, `sprint_toggle`. |
 | `TrajectoryPreview` | `Line2D` showing the first `preview_fraction` of the predicted path. |
 
 ## Archer: `archer/archer.tscn` / `Archer`
@@ -44,7 +44,7 @@ then the bow sways and the shot loses some accuracy.
 Exports: `control` (HUMAN / AI / NONE), `facing`, `body_color`, `team_color`,
 `reload_time`, `arm_reach`, `rest_angle_deg`, `show_trajectory`; Moving group:
 `can_move`, `walk_speed`, `backpedal_factor`, `ground` (any node with `height_at(x)`),
-`jump_speed`, `jump_gravity`, `aim_walk_factor`, `walk_sway_deg`, `walk_spread_deg`, `walk_power_spread`;
+`sprint_factor`, `jump_speed`, `jump_gravity`, `aim_walk_factor`, `walk_sway_deg`, `walk_spread_deg`, `walk_power_spread`;
 Shooting group also has `full_draw_time` and `quick_draw_power` (a quick draw is weaker;
 see `draw_charge()`, `effective_power()`).
 API: `set_active(bool)`, `ai_take_shot(target)`, `aim_point()`, `launch_point(dir)`,

@@ -52,7 +52,7 @@ anchor_bottom = 0.5
 offset_left = -180.0
 offset_top = -120.0
 offset_right = 180.0
-offset_bottom = 200.0
+offset_bottom = 260.0
 grow_horizontal = 2
 grow_vertical = 2
 theme_override_constants/separation = 18
@@ -66,6 +66,11 @@ text = "Hunt"
 unique_name_in_owner = true
 layout_mode = 2
 text = "Duel"
+
+[node name="SettingsButton" type="Button" parent="Menu"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Settings"
 
 [node name="QuitButton" type="Button" parent="Menu"]
 unique_name_in_owner = true

@@ -61,6 +61,9 @@ enum Controller { HUMAN, AI, NONE }
 @export var walk_speed := 230.0
 ## Walking backwards (away from where the archer faces) is this much slower.
 @export_range(0.1, 1.0) var backpedal_factor := 0.7
+## Sprinting (Shift or clicking the left stick) multiplies walk_speed by this.
+## No sprinting while the bow is drawn.
+@export_range(1.0, 3.0) var sprint_factor := 1.7
 ## Optional ground to follow: any node with height_at(global_x) -> global_y,
 ## e.g. Bowman's Ground. Without one the archer walks on a flat line.
 @export var ground: Node
@@ -89,6 +92,7 @@ var move: MoveInput
 var move_min_x := -INF
 var move_max_x := INF
 var walking := false
+var sprinting := false
 var airborne := false
 var _vy := 0.0
 var _base_y := NAN
@@ -324,11 +328,14 @@ func set_move_range(min_x: float, max_x: float) -> void:
 
 func _update_walk(delta: float) -> void:
 	var x := 0.0
+	var sprint := false
 	var can_control := can_move and active and not dead and control == Controller.HUMAN
 	if can_control:
 		x = move.get_axis()
 		if _aiming:
 			x *= aim_walk_factor
+		else:
+			sprint = move.is_sprinting()
 	if not airborne:
 		_base_y = global_position.y if ground == null else NAN
 		if can_control and jump_speed > 0.0 and move.consume_jump():
@@ -339,6 +346,8 @@ func _update_walk(delta: float) -> void:
 		var speed := walk_speed * absf(x) * _scale()
 		if signf(x) != float(facing):
 			speed *= backpedal_factor
+		if sprint:
+			speed *= sprint_factor
 		var gx := clampf(global_position.x + signf(x) * speed * delta, move_min_x, move_max_x)
 		moving = not is_equal_approx(gx, global_position.x)
 		global_position.x = gx
@@ -356,8 +365,10 @@ func _update_walk(delta: float) -> void:
 		global_position.y = floor_y
 	if moving and not airborne:
 		# Play the walk cycle backwards when backpedalling.
-		figure.anim.speed_scale = (1.0 if signf(x) == float(facing) else -1.0) * maxf(0.5, absf(x))
+		figure.anim.speed_scale = (1.0 if signf(x) == float(facing) else -1.0) * maxf(0.5, absf(x)) \
+				* (sprint_factor if sprint else 1.0)
 	walking = moving and not airborne
+	sprinting = walking and sprint
 	# Accuracy: in the air counts as moving flat out.
 	var blend_target := 1.0 if airborne else (absf(x) if moving else 0.0)
 	walk_blend = move_toward(walk_blend, blend_target, delta * (4.0 if blend_target > walk_blend else 2.5))

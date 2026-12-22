@@ -4,6 +4,8 @@ extends Node
 ## left stick / d-pad to walk, Space or the A button to jump.
 ## Read get_axis() each frame: -1 = left, 1 = right, 0 = no input.
 ## consume_jump() returns true once per jump press.
+## is_sprinting(): Shift or the left-stick click. Held by default; with
+## sprint_toggle a press turns sprint on until pressed again or you stop moving.
 
 @export var enabled := true
 @export var use_keyboard := true
@@ -17,9 +19,17 @@ extends Node
 @export var jump_button: JoyButton = JOY_BUTTON_A
 ## A jump pressed this many seconds before landing still happens on landing.
 @export var jump_buffer_time := 0.12
+@export var sprint_key: Key = KEY_SHIFT
+@export var sprint_button: JoyButton = JOY_BUTTON_LEFT_STICK
+## false: sprint while the key / button is held. true: a press turns sprint on
+## until it is pressed again or movement stops.
+@export var sprint_toggle := false
 
 var _jump_was_down := false
 var _jump_buffer := 0.0
+var _sprint_was_down := false
+var _sprint_on := false
+var _sprint_moved := false
 
 
 func _ready() -> void:
@@ -36,6 +46,39 @@ func _process(delta: float) -> void:
 	elif _jump_buffer > 0.0 and not get_tree().paused:
 		_jump_buffer -= delta
 	_jump_was_down = down
+	var sd := _sprint_down()
+	if sprint_toggle:
+		if not get_tree().paused:
+			if sd and not _sprint_was_down and enabled:
+				_sprint_on = not _sprint_on
+				_sprint_moved = false
+			# Stopping after a run ends the sprint (pressing it while standing
+			# still keeps it ready for when you start moving).
+			var moving := not is_zero_approx(get_axis())
+			if _sprint_on and moving:
+				_sprint_moved = true
+			elif _sprint_on and _sprint_moved:
+				_sprint_on = false
+	else:
+		_sprint_on = false
+	_sprint_was_down = sd
+
+
+## True while the player asks to sprint (see sprint_toggle).
+func is_sprinting() -> bool:
+	if not enabled:
+		return false
+	return _sprint_on if sprint_toggle else _sprint_down()
+
+
+func _sprint_down() -> bool:
+	if use_keyboard and Input.is_physical_key_pressed(sprint_key):
+		return true
+	if use_joypad:
+		for d in _devices():
+			if Input.is_joy_button_pressed(d, sprint_button):
+				return true
+	return false
 
 
 ## True once for each jump press (kept for jump_buffer_time if not used).
