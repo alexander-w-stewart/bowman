@@ -121,6 +121,16 @@ anims = [
      ("ShinFront","rotation",[(0,1.9),(0.2,2.15),(0.4,1.97),(0.8,1.9)]),
      ("ThighBack","rotation",[(0,2.79),(0.4,2.65),(0.8,2.79)]),
      ("ShinBack","rotation",[(0,1.75),(0.4,1.84),(0.6,1.95),(0.8,1.75)])]),
+ # Slide: lower than the crouch, leaning back, front leg straight out along
+ # the ground, back leg tucked under.
+ ("Animation_slide","slide",0.1,False,[
+     ("Pelvis","position",[(0,(0,-29))]),
+     ("Spine","rotation",[(0,-0.45)]),
+     ("Neck","rotation",[(0,0.3)]),
+     ("ThighFront","rotation",[(0,1.96)]),
+     ("ShinFront","rotation",[(0,0.05)]),
+     ("ThighBack","rotation",[(0,3.93)]),
+     ("ShinBack","rotation",[(0,3.85)])]),
  ("Animation_hit","hit",0.45,False,[("Spine","rotation",[(0,0.0),(0.08,-0.32),(0.45,0.0)]),
                                    ("Neck","rotation",[(0,0.0),(0.08,-0.3),(0.45,0.0)])]),
  ("Animation_die","die",1.3,False,[

@@ -70,6 +70,11 @@ enum Controller { HUMAN, AI, NONE }
 ## hit, creeping at this fraction of walk_speed.
 @export var can_crouch := true
 @export_range(0.0, 1.0) var crouch_walk_factor := 0.35
+## Crouching while sprinting forward slides: it starts at slide_boost x the
+## sprint speed and slows by slide_friction (px/s^2) down to crouch-walk speed.
+@export var can_slide := true
+@export_range(0.5, 2.0) var slide_boost := 1.1
+@export var slide_friction := 700.0
 ## Optional ground to follow: any node with height_at(global_x) -> global_y,
 ## e.g. Bowman's Ground. Without one the archer walks on a flat line.
 @export var ground: Node
@@ -100,6 +105,9 @@ var move_max_x := INF
 var walking := false
 var sprinting := false
 var crouching := false
+var sliding := false
+var _slide_speed := 0.0
+var _slide_dir := 1.0
 var airborne := false
 var _vy := 0.0
 var _base_y := NAN
@@ -340,6 +348,13 @@ func _update_walk(delta: float) -> void:
 	if can_control:
 		x = move.get_axis()
 		crouching = can_crouch and not airborne and move.is_crouching()
+		if crouching and not sliding and can_slide and sprinting and signf(x) == float(facing):
+			# Sprint into a crouch: slide.
+			sliding = true
+			_slide_dir = signf(x)
+			_slide_speed = walk_speed * sprint_factor * slide_boost
+		if sliding:
+			crouching = true
 		if crouching:
 			x *= crouch_walk_factor
 		elif _aiming:
@@ -348,14 +363,24 @@ func _update_walk(delta: float) -> void:
 			sprint = move.is_sprinting()
 	else:
 		crouching = false
+		sliding = false
 	if not airborne:
 		_base_y = global_position.y if ground == null else NAN
 		if can_control and jump_speed > 0.0 and move.consume_jump():
 			airborne = true
 			crouching = false
+			sliding = false
 			_vy = -jump_speed * _scale()
 	var moving := absf(x) > 0.05
-	if moving:
+	if sliding:
+		var gx := clampf(global_position.x + _slide_dir * _slide_speed * _scale() * delta, move_min_x, move_max_x)
+		moving = not is_equal_approx(gx, global_position.x)
+		global_position.x = gx
+		_slide_speed -= slide_friction * delta
+		if not moving or _slide_speed <= walk_speed * crouch_walk_factor:
+			sliding = false
+		x = _slide_dir  # for accuracy: a slide counts as moving flat out
+	elif moving:
 		var speed := walk_speed * absf(x) * _scale()
 		if signf(x) != float(facing):
 			speed *= backpedal_factor
@@ -376,7 +401,7 @@ func _update_walk(delta: float) -> void:
 			_vy = 0.0
 	elif moving:
 		global_position.y = floor_y
-	if moving and not airborne:
+	if moving and not airborne and not sliding:
 		# Play the walk cycle backwards when backpedalling.
 		var cycle := maxf(0.5, absf(x) / maxf(crouch_walk_factor, 0.01)) if crouching else maxf(0.5, absf(x))
 		figure.anim.speed_scale = (1.0 if signf(x) == float(facing) else -1.0) * cycle \
@@ -393,15 +418,17 @@ func _update_walk(delta: float) -> void:
 			_anim_state = want
 			if want != &"walk" and want != &"crouch_walk":
 				figure.anim.speed_scale = 1.0
-			figure.play(want, 0.08 if want == &"jump" else 0.12)
+			figure.play(want, 0.05 if want == &"slide" else (0.08 if want == &"jump" else 0.12))
 
 
-const LOCOMOTION := [&"idle", &"walk", &"jump", &"crouch", &"crouch_walk"]
+const LOCOMOTION := [&"idle", &"walk", &"jump", &"crouch", &"crouch_walk", &"slide"]
 
 
 func _locomotion_anim() -> StringName:
 	if airborne:
 		return &"jump"
+	if sliding:
+		return &"slide"
 	if crouching:
 		return &"crouch_walk" if walking else &"crouch"
 	return &"walk" if walking else &"idle"
