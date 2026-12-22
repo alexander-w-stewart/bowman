@@ -7,6 +7,9 @@ extends Node2D
 
 @export var min_distance := 1300.0
 @export var max_distance := 2000.0
+## Distance between the two cabins' middles on the Cabins level.
+@export var cabin_min_distance := 1300.0
+@export var cabin_max_distance := 1700.0
 ## How far each archer may walk from their starting spot.
 @export var walk_range := 300.0
 @export var max_wind := 160.0
@@ -22,6 +25,9 @@ var started := false
 var archers: Array[Archer] = []
 var names := ["Player 1", "Player 2"]
 var _wind_left := 0.0
+## Extra width the camera keeps around the two archers (more on levels with
+## buildings, so both are in view).
+var _frame_margin := 700.0
 
 @onready var ground: Ground = $Ground
 @onready var camera: ShakeCamera = $Camera
@@ -51,7 +57,7 @@ func _ready() -> void:
 		names[i] = ("Computer %d" % (i + 1)) if ai_flags[i] else ("Player %d" % (i + 1))
 	_apply_inputs()
 	Input.joy_connection_changed.connect(func(_d: int, _c: bool) -> void: _apply_inputs())
-	_build_terrain()
+	_build_level()
 	_change_wind()
 	_frame_both(true)
 	banner.text = "Ready..."
@@ -109,7 +115,8 @@ func _ai_loop(i: int) -> void:
 	await get_tree().create_timer(randf_range(ai_pause.x, ai_pause.y), false).timeout
 	while is_instance_valid(a) and not game_over and not a.dead:
 		if a.can_shoot() and not a.ai.is_busy():
-			a.ai_take_shot(archers[1 - i].aim_point())
+			var foe := archers[1 - i]
+			a.ai_take_shot(foe.aim_point(), [foe.head_point()])
 			while is_instance_valid(a) and a.ai.is_busy():
 				await get_tree().process_frame
 			if not is_instance_valid(a):
@@ -117,6 +124,49 @@ func _ai_loop(i: int) -> void:
 			await get_tree().create_timer(randf_range(ai_pause.x, ai_pause.y), false).timeout
 		else:
 			await get_tree().create_timer(0.1, false).timeout
+
+
+func _build_level() -> void:
+	match Game.duel.get("level", 0):
+		1:
+			_build_cabins()
+		_:
+			_build_terrain()
+
+
+## Cabins: two log cabins facing each other; each archer is in the upper room
+## and shoots out of the window.
+func _build_cabins() -> void:
+	var dist := randf_range(cabin_min_distance, cabin_max_distance)
+	var x1 := 300.0
+	var x2 := x1 + dist
+	var base := 980.0
+	var dip := randf_range(20.0, 40.0)
+	var pts := PackedVector2Array()
+	var x := x1 - 1200.0
+	while x <= x2 + 1200.0:
+		# Flat under the cabins, a gentle dip between them.
+		var t := smoothstep(x1 + 350.0, x2 - 350.0, x)
+		var y := base + sin(t * PI) * dip + sin(x * 0.02) * 4.0 * sin(t * PI)
+		pts.append(Vector2(x, y))
+		x += 30.0
+	ground.surface = pts
+	for i in 2:
+		var cx := x1 if i == 0 else x2
+		var cabin := Cabin.new()
+		cabin.name = "Cabin%d" % (i + 1)
+		cabin.window_side = 1 if i == 0 else -1
+		cabin.position = Vector2(cx, base)
+		add_child(cabin)
+		move_child(cabin, ground.get_index() + 1)
+		var a := archers[i]
+		var r := cabin.walk_range()
+		# Start a little towards the window.
+		var start := lerpf(r.x, r.y, 0.6 if i == 0 else 0.4)
+		a.position = Vector2(start, cabin.height_at(start) + 2.0)
+		a.set_move_range(r.x, r.y)
+		a.ground = cabin
+	_frame_margin = 1350.0
 
 
 func _build_terrain() -> void:
@@ -151,7 +201,7 @@ func _build_terrain() -> void:
 func _frame_both(snap := false) -> void:
 	var a := archers[0].global_position
 	var b := archers[1].global_position
-	var span := absf(b.x - a.x) + 700.0
+	var span := absf(b.x - a.x) + _frame_margin
 	var z := clampf(1920.0 / span, 0.45, 1.0)
 	camera.focus_on(Vector2((a.x + b.x) * 0.5, minf(a.y, b.y) - 1080.0 * 0.5 / z + 260.0 / z), Vector2(z, z))
 	if snap:
@@ -175,6 +225,8 @@ func _on_damaged(amount: float, source: Node, index: int) -> void:
 
 
 func _on_died(index: int) -> void:
+	if game_over:
+		return  # An arrow already in the air killed the winner too: first death counts.
 	game_over = true
 	var winner := 1 - index
 	print("Duel over: %s wins" % names[1 - index])

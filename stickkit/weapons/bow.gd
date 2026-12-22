@@ -69,7 +69,9 @@ func speed_for(power: float) -> float:
 
 
 ## Spawns an arrow with its tip at `tip_global` flying along `direction`.
-func fire(direction: Vector2, power: float, tip_global: Vector2, shooter: Node = null, exclude: Array[RID] = []) -> Arrow:
+## safe_from: optional point the arrow checks a clear line from (see Arrow.launch_check_from).
+func fire(direction: Vector2, power: float, tip_global: Vector2, shooter: Node = null, exclude: Array[RID] = [],
+		safe_from: Vector2 = Vector2.INF) -> Arrow:
 	if arrow_scene == null:
 		push_warning("Bow has no arrow_scene")
 		return null
@@ -78,6 +80,7 @@ func fire(direction: Vector2, power: float, tip_global: Vector2, shooter: Node =
 	parent.add_child(arrow)
 	arrow.shooter = shooter
 	arrow.exclude = exclude
+	arrow.launch_check_from = safe_from
 	arrow.launch(tip_global, direction.normalized() * speed_for(power), gravity)
 	draw_amount = 0.0
 	fired.emit(arrow)

@@ -7,18 +7,20 @@ extends Control
 
 const SKILLS := ["Easy", "Normal", "Hard"]
 
-var _option := 0  # 0 = computer skill, 1 = wind
+var _option := 0  # 0 = level, 1 = computer skill, 2 = wind
 var _stick_dir := {}  # joypad device -> last left-stick direction (for edges)
 
 @onready var slots: Array[PlayerSlot] = [%P1Slot, %P2Slot]
+@onready var level_button: Button = %LevelButton
 @onready var skill_button: Button = %SkillButton
 @onready var wind_button: Button = %WindButton
 @onready var footer: Label = %Footer
 
 
 func _ready() -> void:
-	skill_button.pressed.connect(func() -> void: _select(0); _change(1))
-	wind_button.pressed.connect(func() -> void: _select(1); _change(1))
+	level_button.pressed.connect(func() -> void: _select(0); _change(1))
+	skill_button.pressed.connect(func() -> void: _select(1); _change(1))
+	wind_button.pressed.connect(func() -> void: _select(2); _change(1))
 	%StartButton.pressed.connect(_start)
 	%BackButton.pressed.connect(Game.goto.bind(Game.MAIN_MENU))
 	Input.joy_connection_changed.connect(_on_joy_changed)
@@ -111,12 +113,14 @@ func _back(dev: int) -> void:
 
 
 func _select(i: int) -> void:
-	_option = wrapi(i, 0, 2)
+	_option = wrapi(i, 0, 3)
 	_refresh()
 
 
 func _change(step: int) -> void:
 	if _option == 0:
+		Game.duel.level = wrapi(Game.duel.level + step, 0, Game.DUEL_LEVELS.size())
+	elif _option == 1:
 		Game.duel.ai_level = wrapi(Game.duel.ai_level + step, 0, SKILLS.size())
 	else:
 		Game.duel.wind = not Game.duel.wind
@@ -135,10 +139,11 @@ func _start() -> void:
 
 
 func _refresh() -> void:
+	level_button.text = "Level:  ‹ %s ›" % Game.DUEL_LEVELS[clampi(Game.duel.level, 0, Game.DUEL_LEVELS.size() - 1)]
 	skill_button.text = "Computer skill:  ‹ %s ›" % SKILLS[Game.duel.ai_level]
 	wind_button.text = "Wind:  ‹ %s ›" % ("On" if Game.duel.wind else "Off")
-	skill_button.modulate = Color.WHITE if _option == 0 else Color(1, 1, 1, 0.55)
-	wind_button.modulate = Color.WHITE if _option == 1 else Color(1, 1, 1, 0.55)
+	for i in 3:
+		([level_button, skill_button, wind_button][i] as Button).modulate = Color.WHITE if _option == i else Color(1, 1, 1, 0.55)
 	match _humans():
 		0:
 			footer.text = "Press Enter (keyboard) or (A) (controller) to join"

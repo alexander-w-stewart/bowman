@@ -59,6 +59,13 @@ layout_mode = 2
 theme_override_constants/separation = 40
 alignment = 1
 
+[node name="LevelButton" type="Button" parent="Center/VBox/Options"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(330, 0)
+layout_mode = 2
+focus_mode = 0
+text = "Level:  Hills"
+
 [node name="SkillButton" type="Button" parent="Center/VBox/Options"]
 unique_name_in_owner = true
 custom_minimum_size = Vector2(440, 0)

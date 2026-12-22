@@ -103,24 +103,24 @@ anims = [
      ("ShinFront","rotation",[(0,0.0),(0.2,1.3)]),
      ("ThighBack","rotation",[(0,R("ThighBack")),(0.2,3.0)]),
      ("ShinBack","rotation",[(0,0.0),(0.2,1.0)])]),
- # Crouch: pelvis down to -40, front knee forward, back knee almost on the
- # ground, feet on the ground (thigh 36 + shin 37).
+ # Crouch: pelvis down to -34, hunched forward, front knee forward, back shin flat on the
+ # ground like a half-kneel, feet on the ground (thigh 36 + shin 37).
  ("Animation_crouch","crouch",0.18,False,[
-     ("Pelvis","position",[(0,(0,-70)),(0.18,(0,-40))]),
-     ("Spine","rotation",[(0,0.0),(0.18,0.35)]),
-     ("Neck","rotation",[(0,0.0),(0.18,-0.25)]),
-     ("ThighFront","rotation",[(0,R("ThighFront")),(0.18,1.83)]),
-     ("ShinFront","rotation",[(0,0.0),(0.18,1.9)]),
-     ("ThighBack","rotation",[(0,R("ThighBack")),(0.18,2.79)]),
-     ("ShinBack","rotation",[(0,0.0),(0.18,1.75)])]),
+     ("Pelvis","position",[(0,(0,-70)),(0.18,(0,-34))]),
+     ("Spine","rotation",[(0,0.0),(0.18,0.7)]),
+     ("Neck","rotation",[(0,0.0),(0.18,-0.5)]),
+     ("ThighFront","rotation",[(0,R("ThighFront")),(0.18,1.745)]),
+     ("ShinFront","rotation",[(0,0.0),(0.18,2.12)]),
+     ("ThighBack","rotation",[(0,R("ThighBack")),(0.18,2.62)]),
+     ("ShinBack","rotation",[(0,0.0),(0.18,2.02)])]),
  ("Animation_crouch_walk","crouch_walk",0.8,True,[
-     ("Pelvis","position",[(0,(0,-40)),(0.2,(0,-37)),(0.4,(0,-40)),(0.6,(0,-37)),(0.8,(0,-40))]),
-     ("Spine","rotation",[(0,0.35),(0.8,0.35)]),
-     ("Neck","rotation",[(0,-0.25)]),
-     ("ThighFront","rotation",[(0,1.83),(0.4,2.0),(0.8,1.83)]),
-     ("ShinFront","rotation",[(0,1.9),(0.2,2.15),(0.4,1.97),(0.8,1.9)]),
-     ("ThighBack","rotation",[(0,2.79),(0.4,2.65),(0.8,2.79)]),
-     ("ShinBack","rotation",[(0,1.75),(0.4,1.84),(0.6,1.95),(0.8,1.75)])]),
+     ("Pelvis","position",[(0,(0,-34)),(0.2,(0,-31)),(0.4,(0,-34)),(0.6,(0,-31)),(0.8,(0,-34))]),
+     ("Spine","rotation",[(0,0.7),(0.8,0.7)]),
+     ("Neck","rotation",[(0,-0.5)]),
+     ("ThighFront","rotation",[(0,1.745),(0.4,1.9),(0.8,1.745)]),
+     ("ShinFront","rotation",[(0,2.12),(0.2,2.3),(0.4,2.16),(0.8,2.12)]),
+     ("ThighBack","rotation",[(0,2.62),(0.4,2.5),(0.8,2.62)]),
+     ("ShinBack","rotation",[(0,2.02),(0.4,2.07),(0.6,2.2),(0.8,2.02)])]),
  # Slide: lower than the crouch, leaning back, front leg straight out along
  # the ground, back leg tucked under.
  ("Animation_slide","slide",0.1,False,[

@@ -41,6 +41,10 @@ var gravity := 980.0
 var shooter: Node
 ## Collision objects the arrow ignores (the shooter's own hurtboxes).
 var exclude: Array[RID] = []
+## If set, the first physics frame first checks the line from here to the
+## launch point (e.g. from the archer's shoulder), so an arrow loosed with the
+## bow poking through a wall hits the wall instead of starting beyond it.
+var launch_check_from := Vector2.INF
 var flying := false
 ## What the arrow hit, if anything.
 var hit_target: Node
@@ -70,6 +74,15 @@ func _physics_process(delta: float) -> void:
 			if modulate.a <= 0.0:
 				queue_free()
 		return
+	if launch_check_from != Vector2.INF:
+		var check := PhysicsRayQueryParameters2D.create(launch_check_from, global_position, collision_mask, exclude)
+		check.collide_with_areas = true
+		launch_check_from = Vector2.INF
+		var blocked := get_world_2d().direct_space_state.intersect_ray(check)
+		if not blocked.is_empty():
+			global_position = blocked.position
+			_impact(blocked.collider, blocked.position)
+			return
 	velocity += (Vector2(0, gravity) + world_wind * wind_factor) * delta
 	var from := global_position
 	var to := from + velocity * delta

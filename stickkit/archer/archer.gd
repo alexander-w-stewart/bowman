@@ -92,6 +92,22 @@ enum Controller { HUMAN, AI, NONE }
 ## Random power error (fraction) for a shot loosed while walking.
 @export_range(0.0, 0.5) var walk_power_spread := 0.06
 
+@export_group("World collision")
+## Stand on, bump into and fall off solid things on world_mask (boxes, ledges),
+## found by ray and shape queries. Off: walk on `ground` only.
+@export var collide_with_world := false
+@export_flags_2d_physics var world_mask := 1
+## If set, the archer gets a body on these layers that physics objects (e.g.
+## boxes) collide with and rest against. Not on the arrows' mask.
+@export_flags_2d_physics var body_layer := 0
+## Body size in figure units (scaled with the archer).
+@export var body_width := 34.0
+@export var stand_height := 155.0
+@export var crouch_height := 100.0
+@export var slide_height := 72.0
+## Small ledges up to this height (figure units) are stepped over.
+@export var step_height := 8.0
+
 var figure: StickFigure
 var bow: Bow
 var aim: AimController
@@ -115,6 +131,8 @@ var _anim_state := &"idle"
 ## 0 = standing still, 1 = walking at full speed (smoothed). Scales the sway.
 var walk_blend := 0.0
 var _sway_time := 0.0
+var _body: AnimatableBody2D
+var _body_shape: CollisionShape2D
 
 var active := false
 var dead := false
@@ -152,6 +170,79 @@ func _ready() -> void:
 	health.damaged.connect(_on_damaged)
 	health.died.connect(_on_died)
 	_sync_control()
+	if body_layer != 0:
+		_make_body()
+
+
+func _make_body() -> void:
+	_body = AnimatableBody2D.new()
+	_body.name = "Body"
+	_body.collision_layer = body_layer
+	_body.collision_mask = 0
+	_body_shape = CollisionShape2D.new()
+	_body_shape.shape = CapsuleShape2D.new()
+	_body.add_child(_body_shape)
+	add_child(_body)
+	_update_body()
+
+
+func _body_height() -> float:
+	if sliding:
+		return slide_height
+	return crouch_height if crouching else stand_height
+
+
+func _update_body() -> void:
+	if _body == null:
+		return
+	var cap := _body_shape.shape as CapsuleShape2D
+	var h := _body_height()
+	cap.radius = body_width * 0.5
+	cap.height = maxf(h, body_width)
+	# Archer scale applies to the body too (it is a child).
+	_body.position = Vector2(0, -h * 0.5)
+
+
+func _world_excludes() -> Array[RID]:
+	return [_body.get_rid()] if _body else []
+
+
+## True if the archer's body (feet at `feet`) would overlap something solid.
+func _blocked_at(feet: Vector2) -> bool:
+	var sc := _scale()
+	var h := (_body_height() - step_height) * sc
+	var rect := RectangleShape2D.new()
+	rect.size = Vector2(body_width * sc, h)
+	var q := PhysicsShapeQueryParameters2D.new()
+	q.shape = rect
+	q.transform = Transform2D(0.0, feet - Vector2(0, step_height * sc + h * 0.5))
+	q.collision_mask = world_mask
+	q.exclude = _world_excludes()
+	return not get_world_2d().direct_space_state.intersect_shape(q, 1).is_empty()
+
+
+## Highest solid surface under the archer's feet (global y), or INF.
+func _surface_below(feet: Vector2) -> float:
+	var sc := _scale()
+	var space := get_world_2d().direct_space_state
+	var best := INF
+	for dx in [-0.4, 0.0, 0.4]:
+		var x: float = feet.x + dx * body_width * sc
+		var q := PhysicsRayQueryParameters2D.create(Vector2(x, feet.y - step_height * sc - 2.0), Vector2(x, feet.y + 4000.0), world_mask, _world_excludes())
+		var hit := space.intersect_ray(q)
+		if not hit.is_empty():
+			best = minf(best, (hit.position as Vector2).y)
+	return best
+
+
+## Moves to global x `gx` unless a solid thing is in the way. Returns true if it moved.
+func _move_x(gx: float) -> bool:
+	if is_equal_approx(gx, global_position.x):
+		return false
+	if collide_with_world and _blocked_at(Vector2(gx, global_position.y)):
+		return false
+	global_position.x = gx
+	return true
 
 
 func _sync_control() -> void:
@@ -189,15 +280,20 @@ func can_shoot() -> bool:
 
 
 ## Asks the AI to shoot at a global position (only if control is AI).
-func ai_take_shot(target: Vector2) -> void:
+func ai_take_shot(target: Vector2, alt_targets: Array = []) -> void:
 	if control != Controller.AI or dead:
 		return
-	ai.take_shot(launch_point, target, bow.min_speed, bow.max_speed, bow.gravity, Arrow.world_wind, facing)
+	ai.take_shot(launch_point, target, bow.min_speed, bow.max_speed, bow.gravity, Arrow.world_wind, facing, alt_targets)
 
 
 ## Where an arrow's tip starts for a given aim direction.
 func launch_point(direction: Vector2) -> Vector2:
 	return figure.bone_origin(&"UpperArmFront") + direction.normalized() * (arm_reach + 18.0) * _scale()
+
+
+## The middle of the head.
+func head_point() -> Vector2:
+	return figure.bone_origin(&"Head").lerp(figure.bone_tip(&"Head"), 0.5)
 
 
 ## A good point to aim at on this archer (the chest).
@@ -277,7 +373,8 @@ func _on_aim_released(direction: Vector2, power: float) -> void:
 		power = clampf(power * (1.0 + randf_range(-walk_power_spread, walk_power_spread) * walk_blend), 0.0, 1.0)
 	_cur_dir = direction.normalized()
 	_update_pose()
-	var arrow := bow.fire(direction, power, launch_point(direction), self, hurtbox_rids())
+	var arrow := bow.fire(direction, power, launch_point(direction), self, hurtbox_rids(),
+			figure.bone_origin(&"UpperArmFront"))
 	if arrow == null:
 		return
 	arrow.finished.connect(func(a: Arrow) -> void: arrow_finished.emit(a))
@@ -328,6 +425,7 @@ func _process(delta: float) -> void:
 	_cur_dir = Vector2.from_angle(lerp_angle(_cur_dir.angle(), _target_dir.angle(), k))
 	bow.draw_amount = lerpf(bow.draw_amount, _target_draw if _aiming else 0.0, minf(1.0, k * 1.5))
 	_update_walk(delta)
+	_update_body()
 	_update_pose()
 	if _aiming and show_trajectory and control == Controller.HUMAN and _power > 0.02:
 		preview.show_path(launch_point(_cur_dir), _cur_dir * bow.speed_for(effective_power(_power)), bow.gravity, Arrow.world_wind)
@@ -374,8 +472,7 @@ func _update_walk(delta: float) -> void:
 	var moving := absf(x) > 0.05
 	if sliding:
 		var gx := clampf(global_position.x + _slide_dir * _slide_speed * _scale() * delta, move_min_x, move_max_x)
-		moving = not is_equal_approx(gx, global_position.x)
-		global_position.x = gx
+		moving = _move_x(gx)
 		_slide_speed -= slide_friction * delta
 		if not moving or _slide_speed <= walk_speed * crouch_walk_factor:
 			sliding = false
@@ -387,19 +484,28 @@ func _update_walk(delta: float) -> void:
 		if sprint:
 			speed *= sprint_factor
 		var gx := clampf(global_position.x + signf(x) * speed * delta, move_min_x, move_max_x)
-		moving = not is_equal_approx(gx, global_position.x)
-		global_position.x = gx
+		moving = _move_x(gx)
 	var floor_y := _floor_y()
+	if collide_with_world and not airborne and floor_y > global_position.y + 6.0 * _scale():
+		# Walked off a box, or the box under us went away: fall.
+		airborne = true
+		_vy = 0.0
+		crouching = false
+		sliding = false
 	if airborne:
 		# Exact for constant gravity, so the jump is the same at any frame rate.
 		var g := jump_gravity * _scale()
+		var old_y := global_position.y
 		global_position.y += _vy * delta + 0.5 * g * delta * delta
 		_vy += g * delta
+		if collide_with_world and _vy < 0.0 and _blocked_at(global_position):
+			global_position.y = old_y  # bumped the head
+			_vy = 0.0
 		if _vy > 0.0 and global_position.y >= floor_y:
 			global_position.y = floor_y
 			airborne = false
 			_vy = 0.0
-	elif moving:
+	elif moving or collide_with_world:
 		global_position.y = floor_y
 	if moving and not airborne and not sliding:
 		# Play the walk cycle backwards when backpedalling.
@@ -435,6 +541,10 @@ func _locomotion_anim() -> StringName:
 
 
 func _floor_y() -> float:
+	if collide_with_world:
+		var surface := _surface_below(global_position)
+		if surface < INF:
+			return surface + 2.0
 	if ground and ground.has_method(&"height_at"):
 		return ground.height_at(global_position.x) + 2.0
 	return global_position.y if is_nan(_base_y) else _base_y

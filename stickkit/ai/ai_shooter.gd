@@ -3,8 +3,9 @@ extends Node
 ## A computer archer. It emits the same signals as AimController, so whatever
 ## listens to a human's aim can listen to this too.
 ##
-## take_shot() searches angles and powers with Arrow.simulate() (so it accounts
-## for gravity and wind and for hills in the way only by luck), adds a random
+## take_shot() searches angles and powers (accounting for gravity and wind),
+## then, with avoid_obstacles, ray-casts the best candidates' paths and picks
+## the best one nothing solid blocks (e.g. out of a window), adds a random
 ## error, then "draws" the bow over `draw_time` and releases. Each new shot at
 ## the same target shrinks the error by `error_decay`, as if it learns.
 
@@ -33,6 +34,13 @@ signal aim_cancelled
 @export var max_elevation_deg := 80.0
 @export var angle_samples := 46
 @export var power_samples := 24
+## Check candidate paths against solid things (obstacle_mask) and skip blocked ones.
+@export var avoid_obstacles := true
+@export_flags_2d_physics var obstacle_mask := 1
+## How many of the best candidates to check before giving up and taking the best.
+@export var max_path_checks := 80
+## A plan counts as a hit ("clear") only if it passes this close to the target.
+@export var hit_tolerance := 15.0
 
 var _error_scale := 1.0
 var _last_target := Vector2.INF
@@ -63,19 +71,52 @@ func cancel() -> void:
 ## giving the arrow's launch point for a direction. `facing` is 1 (right) or -1 (left).
 func plan_shot(origin_for: Callable, target: Vector2, min_speed: float, max_speed: float,
 		gravity: float, wind: Vector2, facing: int) -> Dictionary:
-	var best := {"direction": Vector2(facing, -1).normalized(), "power": 1.0, "miss": INF}
+	var candidates: Array[Dictionary] = []
 	for ai in angle_samples:
 		var elev := deg_to_rad(lerpf(min_elevation_deg, max_elevation_deg, float(ai) / maxf(1, angle_samples - 1)))
 		var dir := Vector2(cos(elev) * facing, -sin(elev))
 		var origin: Vector2 = origin_for.call(dir)
 		for pi in power_samples:
 			var p := float(pi + 1) / power_samples
-			var miss := _closest_approach(origin, dir * lerpf(min_speed, max_speed, p), gravity, wind, target, facing)
+			var vel := dir * lerpf(min_speed, max_speed, p)
+			var miss := _closest_approach(origin, vel, gravity, wind, target, facing)
 			# Prefer flatter, faster shots when two are about as good.
 			miss += (elev - deg_to_rad(min_elevation_deg)) * 4.0
-			if miss < best.miss:
-				best = {"direction": dir, "power": p, "miss": miss}
-	return best
+			candidates.append({"direction": dir, "power": p, "miss": miss, "origin": origin, "velocity": vel})
+	if candidates.is_empty():
+		return {"direction": Vector2(facing, -1).normalized(), "power": 1.0, "miss": INF}
+	candidates.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.miss < b.miss)
+	if avoid_obstacles and is_inside_tree():
+		for i in mini(max_path_checks, candidates.size()):
+			var c := candidates[i]
+			if _path_clear(c.origin, c.velocity, gravity, wind, target, facing):
+				c["clear"] = c.miss <= hit_tolerance
+				return c
+	candidates[0]["clear"] = not avoid_obstacles
+	return candidates[0]
+
+
+## True if nothing on obstacle_mask is in the way before the arrow passes closest to target.
+func _path_clear(origin: Vector2, vel: Vector2, gravity: float, wind: Vector2, target: Vector2, facing: int) -> bool:
+	var space := get_viewport().world_2d.direct_space_state
+	var h := 1.0 / 60.0
+	var p := origin
+	var v := vel
+	var best := INF
+	for i in 600:
+		v += (Vector2(0, gravity) + wind) * h
+		var q := p + v * h
+		var d := Geometry2D.get_closest_point_to_segment(target, p, q).distance_to(target)
+		var query := PhysicsRayQueryParameters2D.create(p, q, obstacle_mask)
+		if not space.intersect_ray(query).is_empty():
+			return false
+		if d > best + 1.0:
+			return true  # moving away from the target again: got there unblocked
+		best = minf(best, d)
+		p = q
+		if p.y > target.y + 400.0 or (p.x - target.x) * facing > 300.0:
+			break
+	return true
 
 
 func _closest_approach(origin: Vector2, vel: Vector2, gravity: float, wind: Vector2, target: Vector2, facing: int) -> float:
@@ -95,8 +136,10 @@ func _closest_approach(origin: Vector2, vel: Vector2, gravity: float, wind: Vect
 
 
 ## Plans, draws and releases a shot. Emits aim_* signals along the way.
+## alt_targets are tried in order when no clear path to `target` is found
+## (e.g. the head when the chest is behind a wall).
 func take_shot(origin_for: Callable, target: Vector2, min_speed: float, max_speed: float,
-		gravity: float, wind: Vector2, facing: int) -> void:
+		gravity: float, wind: Vector2, facing: int, alt_targets: Array = []) -> void:
 	if _busy:
 		return
 	_busy = true
@@ -105,6 +148,12 @@ func take_shot(origin_for: Callable, target: Vector2, min_speed: float, max_spee
 		_error_scale = 1.0
 	_last_target = target
 	var plan := plan_shot(origin_for, target, min_speed, max_speed, gravity, wind, facing)
+	for alt: Vector2 in alt_targets:
+		if plan.get("clear", true):
+			break
+		var other := plan_shot(origin_for, alt, min_speed, max_speed, gravity, wind, facing)
+		if other.get("clear", false):
+			plan = other
 	var dir: Vector2 = (plan.direction as Vector2).rotated(deg_to_rad(randf_range(-1, 1) * error_deg * _error_scale))
 	var power := clampf(plan.power + randf_range(-1, 1) * error_power * _error_scale, 0.05, 1.0)
 	_error_scale = maxf(_error_scale * error_decay, min_error_share)

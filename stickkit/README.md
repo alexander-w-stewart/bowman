@@ -24,8 +24,8 @@ drawing follows the hierarchy.
 ## Weapons: `weapons/`
 | File | What it is |
 |---|---|
-| `bow.tscn` / `Bow` | Drawn bow; origin = grip, aims along +X. `draw_amount` 0..1 pulls the string; `fire(direction, power, tip_global, shooter, exclude)` spawns `arrow_scene`. Exports ballistics (`min_speed`, `max_speed`, `gravity`) and look. |
-| `arrow.tscn` / `Arrow` | Self-moving ballistic arrow (origin = tip). Ray-casts each physics frame (no tunnelling), damages `Hurtbox`es or calls `on_arrow_hit(arrow, point)`, sticks into what it hits. Signals `hit(target, point)` and `finished(arrow)`. `Arrow.world_wind` is a shared wind vector; `Arrow.simulate()` predicts a path with the same integration. |
+| `bow.tscn` / `Bow` | Drawn bow; origin = grip, aims along +X. `draw_amount` 0..1 pulls the string; `fire(direction, power, tip_global, shooter, exclude, safe_from)` spawns `arrow_scene` (`safe_from`: see `Arrow.launch_check_from`). Exports ballistics (`min_speed`, `max_speed`, `gravity`) and look. |
+| `arrow.tscn` / `Arrow` | Self-moving ballistic arrow (origin = tip). Ray-casts each physics frame (no tunnelling), damages `Hurtbox`es or calls `on_arrow_hit(arrow, point)`, sticks into what it hits. Signals `hit(target, point)` and `finished(arrow)`. `launch_check_from`: if set, the first frame checks the line from there (e.g. the shoulder) to the launch point, so a bow poking through a wall can't shoot from beyond it. `Arrow.world_wind` is a shared wind vector; `Arrow.simulate()` predicts a path with the same integration. |
 
 ## Components: `components/`
 | File | What it is |
@@ -47,7 +47,7 @@ Exports: `control` (HUMAN / AI / NONE), `facing`, `body_color`, `team_color`,
 `sprint_factor`, `can_crouch`, `crouch_walk_factor`, `can_slide`, `slide_boost`, `slide_friction`, `crouch_rest_angle_deg`, `jump_speed`, `jump_gravity`, `aim_walk_factor`, `walk_sway_deg`, `walk_spread_deg`, `walk_power_spread`;
 Shooting group also has `full_draw_time` and `quick_draw_power` (a quick draw is weaker;
 see `draw_charge()`, `effective_power()`).
-API: `set_active(bool)`, `ai_take_shot(target)`, `aim_point()`, `launch_point(dir)`,
+API: `set_active(bool)`, `ai_take_shot(target, alt_targets)`, `aim_point()`, `head_point()`, `launch_point(dir)`,
 `play_celebrate()`, `set_move_range(min_x, max_x)`, `can_shoot()`,
 `set_input_devices(keyboard_mouse, joypad)` (local multiplayer: joypad id, -1 any, -2 none). Signals: `fired`, `arrow_finished`, `damaged`, `died`.
 
@@ -55,6 +55,7 @@ API: `set_active(bool)`, `ai_take_shot(target)`, `aim_point()`, `launch_point(di
 Emits the same signals as `AimController`. `take_shot()` searches angles and powers
 with `Arrow.simulate()` (gravity and wind included), adds error (`error_deg`,
 `error_power`) that shrinks with each shot at the same target (`error_decay`).
+With `avoid_obstacles` it ray-casts the best candidates' paths against `obstacle_mask` (up to `max_path_checks`) and takes the best unblocked one; a plan is `clear` if it also passes within `hit_tolerance`. `take_shot(..., alt_targets)` tries other targets (e.g. the head) when the first has no clear shot.
 `set_difficulty(0..2)` sets presets.
 
 ## FX: `fx/`
