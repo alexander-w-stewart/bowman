@@ -4,6 +4,9 @@ extends Node2D
 
 @export var duration := 90.0
 @export var max_combo := 5
+## How far the archer may walk (global x).
+@export var walk_min_x := 80.0
+@export var walk_max_x := 900.0
 
 var score := 0
 var combo := 1
@@ -30,6 +33,8 @@ func _ready() -> void:
 	archer.fired.connect(func(_a: Arrow) -> void: _fade_hint())
 	%AgainButton.pressed.connect(get_tree().reload_current_scene)
 	%MenuButton.pressed.connect(Game.goto.bind(Game.MAIN_MENU))
+	archer.ground = $Ground
+	archer.set_move_range(walk_min_x, walk_max_x)
 	archer.set_active(true)
 	running = true
 	_update_hud()

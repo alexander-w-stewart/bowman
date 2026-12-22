@@ -13,7 +13,7 @@ Suggested physics layers (only defaults; every node exposes them):
 | File | What it is |
 |---|---|
 | `stick_figure.tscn` / `StickFigure` | `Node2D` with `Skeleton2D` of `Bone2D`s (Pelvis → Spine → Neck → Head, arms, legs). Every bone longer than 2 px is stroked; the `head_bone` is a circle. Exports: `facing`, `line_color`, `line_width`, `head_radius`, `head_filled`, headband `accent_color`, `hidden_bones`, `autoplay_animation`. Methods: `get_bone()`, `bone_tip()`, `bone_origin()`, `solve_two_bone_ik(upper, lower, target, bend)`, `play(anim)`. Includes three `Hurtbox`es (head ×2, body ×1, legs ×0.6). |
-| `stick_animations.tres` | `AnimationLibrary`: `RESET`, `idle`, `hit`, `die`, `celebrate`. Tracks key bone rotations relative to the StickFigure, so any figure with the same bone names can use it. Open the StickFigure scene and use the Animation panel to edit or add more. |
+| `stick_animations.tres` | `AnimationLibrary`: `RESET`, `idle`, `walk`, `hit`, `die`, `celebrate`. Tracks key bone rotations relative to the StickFigure, so any figure with the same bone names can use it. Open the StickFigure scene and use the Animation panel to edit or add more. |
 | `stick_stroke.gd` / `StickStroke` | Static drawing helpers: `segment`, `polyline`, `bezier`, `bone_segments`, `arrow`. Use them in any `_draw()` to keep the same look. |
 
 **Posing:** open `stick_figure.tscn`, select a bone under `Skeleton2D` and rotate it.
@@ -33,15 +33,20 @@ drawing follows the hierarchy.
 | `HealthComponent` | `max_hp`, `damage()`, `heal()`, `reset()`; signals `damaged`, `changed`, `died`. |
 | `Hurtbox` | `Area2D` that forwards hits (× `damage_multiplier`) to the nearest `HealthComponent` up the tree; `part` tags it (e.g. `head`). |
 | `AimController` | Player aim input with no InputMap needed. Mouse: press, drag back, release. Joypad: pull right stick back, let go (or RT) to shoot; B / right-click cancels. Signals `aim_started`, `aim_changed(dir, power)`, `aim_released(dir, power)`, `aim_cancelled`. `joypad_device` picks a pad (-1 = any). |
+| `MoveInput` | Horizontal move input with no InputMap needed: A/D, arrow keys, left stick, d-pad. `get_axis()` returns -1..1. `joypad_device`, `deadzone`. |
 | `TrajectoryPreview` | `Line2D` showing the first `preview_fraction` of the predicted path. |
 
 ## Archer: `archer/archer.tscn` / `Archer`
-StickFigure + Bow + AimController + AIShooter + HealthComponent + TrajectoryPreview,
-wired together. The arms follow the aim by two-bone IK each frame.
+StickFigure + Bow + AimController + MoveInput + AIShooter + HealthComponent + TrajectoryPreview,
+wired together. The arms follow the aim by two-bone IK each frame. A human archer
+walks (playing `walk`, backwards when backpedalling) while active, also while drawing:
+then the bow sways and the shot loses some accuracy.
 Exports: `control` (HUMAN / AI / NONE), `facing`, `body_color`, `team_color`,
-`reload_time`, `arm_reach`, `rest_angle_deg`, `show_trajectory`.
+`reload_time`, `arm_reach`, `rest_angle_deg`, `show_trajectory`; Moving group:
+`can_move`, `walk_speed`, `backpedal_factor`, `ground` (any node with `height_at(x)`),
+`aim_walk_factor`, `walk_sway_deg`, `walk_spread_deg`, `walk_power_spread`.
 API: `set_active(bool)`, `ai_take_shot(target)`, `aim_point()`, `launch_point(dir)`,
-`play_celebrate()`. Signals: `fired`, `arrow_finished`, `damaged`, `died`.
+`play_celebrate()`, `set_move_range(min_x, max_x)`. Signals: `fired`, `arrow_finished`, `damaged`, `died`.
 
 ## AI: `ai/ai_shooter.gd` / `AIShooter`
 Emits the same signals as `AimController`. `take_shot()` searches angles and powers

@@ -4,6 +4,8 @@ extends Node2D
 
 @export var min_distance := 1300.0
 @export var max_distance := 2000.0
+## How far each archer may walk from their starting spot.
+@export var walk_range := 220.0
 @export var max_wind := 160.0
 ## Pause after an arrow lands before the next turn.
 @export var turn_delay := 1.0
@@ -69,6 +71,12 @@ func _build_terrain() -> void:
 	ground.surface = pts
 	archers[0].position = Vector2(x1, ground.height_at(x1) + 2.0)
 	archers[1].position = Vector2(x2, ground.height_at(x2) + 2.0)
+	# Each archer may walk a little around their spot, never towards the middle
+	# far enough to close the gap.
+	archers[0].set_move_range(x1 - walk_range, x1 + walk_range)
+	archers[1].set_move_range(x2 - walk_range, x2 + walk_range)
+	for a in archers:
+		a.ground = ground
 
 
 func _frame_both(snap := false) -> void:

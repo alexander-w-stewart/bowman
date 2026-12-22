@@ -7,6 +7,7 @@
 [ext_resource type="Script" path="res://stickkit/ai/ai_shooter.gd" id="5_ai"]
 [ext_resource type="Script" path="res://stickkit/components/health.gd" id="6_health"]
 [ext_resource type="Script" path="res://stickkit/components/trajectory_preview.gd" id="7_preview"]
+[ext_resource type="Script" path="res://stickkit/components/move_input.gd" id="8_move"]
 
 [sub_resource type="Gradient" id="Gradient_preview"]
 colors = PackedColorArray(1, 1, 1, 0.85, 1, 1, 1, 0)
@@ -23,6 +24,9 @@ rotation = 0.9
 
 [node name="AimController" type="Node" parent="."]
 script = ExtResource("4_aim")
+
+[node name="MoveInput" type="Node" parent="."]
+script = ExtResource("8_move")
 
 [node name="AIShooter" type="Node" parent="."]
 script = ExtResource("5_ai")

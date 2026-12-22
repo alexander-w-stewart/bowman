@@ -1,13 +1,14 @@
 # Bowman (one-pager)
 
-**Pitch:** a 2D stick-figure archery game. You stand still and shoot: drag back to aim and draw, let go to loose the arrow. Gravity and wind do the rest.
+**Pitch:** a 2D stick-figure archery game. Walk a little, then shoot: drag back to aim and draw, let go to loose the arrow. Gravity and wind do the rest.
 
 **Platform:** PC (Windows first), mouse or controller. Godot 4.7, GDScript, 1920×1080 base resolution.
 
 ## Controls
 - **Mouse:** click anywhere, drag back (like a slingshot), release. The further you drag, the harder the shot. Right-click cancels.
 - **Controller:** pull the right stick back to aim and draw, let it spring back to shoot (or press RT). B cancels.
-- A short trajectory preview shows the first part of the flight.
+- **Walk:** A/D (or the arrow keys) on the keyboard, the left stick or d-pad on a controller. You can walk while drawing, but slower, and the bow sways: a shot loosed on the move leaves along the sway plus a little random spread, so stand still for the best accuracy. In Duel you walk only on your turn, up to 220 px either side of your starting spot.
+- No trajectory preview: judge the shot yourself.
 - Esc / P / Start pauses.
 
 ## Modes

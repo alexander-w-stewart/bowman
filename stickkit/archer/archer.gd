@@ -48,12 +48,40 @@ enum Controller { HUMAN, AI, NONE }
 ## How quickly the arms follow the aim (higher = snappier).
 @export var aim_follow_speed := 18.0
 
+@export_group("Moving")
+## A human archer may walk (A/D, left stick) while active and not drawing.
+@export var can_move := true
+## Walking speed in pixels per second.
+@export var walk_speed := 230.0
+## Walking backwards (away from where the archer faces) is this much slower.
+@export_range(0.1, 1.0) var backpedal_factor := 0.7
+## Optional ground to follow: any node with height_at(global_x) -> global_y,
+## e.g. Bowman's Ground. Without one the archer walks on a flat line.
+@export var ground: Node
+## Walking speed while the bow is drawn, as a fraction of walk_speed.
+@export_range(0.0, 1.0) var aim_walk_factor := 0.6
+## While walking, the bow sways up and down by up to this many degrees, and the
+## shot leaves along the swayed direction: time your release.
+@export_range(0.0, 20.0) var walk_sway_deg := 5.0
+## Extra random angle error (degrees) for a shot loosed while walking.
+@export_range(0.0, 20.0) var walk_spread_deg := 2.0
+## Random power error (fraction) for a shot loosed while walking.
+@export_range(0.0, 0.5) var walk_power_spread := 0.06
+
 var figure: StickFigure
 var bow: Bow
 var aim: AimController
 var ai: AIShooter
 var health: HealthComponent
 var preview: TrajectoryPreview
+var move: MoveInput
+## Global x range the archer may walk in (set by the game, e.g. per turn).
+var move_min_x := -INF
+var move_max_x := INF
+var walking := false
+## 0 = standing still, 1 = walking at full speed (smoothed). Scales the sway.
+var walk_blend := 0.0
+var _sway_time := 0.0
 
 var active := false
 var dead := false
@@ -73,6 +101,7 @@ func _ready() -> void:
 	ai = $AIShooter
 	health = $Health
 	preview = $TrajectoryPreview
+	move = $MoveInput
 	figure.facing = facing
 	figure.line_color = body_color
 	figure.accent_color = team_color
@@ -133,6 +162,8 @@ func hurtbox_rids() -> Array[RID]:
 
 func play_celebrate() -> void:
 	set_active(false)
+	walking = false
+	figure.anim.speed_scale = 1.0
 	ik_enabled = false
 	bow.nocked = false
 	figure.play(&"celebrate")
@@ -166,6 +197,11 @@ func _on_aim_released(direction: Vector2, power: float) -> void:
 	_target_draw = 0.0
 	if not active or dead or _reload_left > 0.0:
 		return
+	if walk_blend > 0.01:
+		# Shooting on the move: leave along the swayed bow, plus a little luck.
+		var off := _sway_angle() + deg_to_rad(randf_range(-walk_spread_deg, walk_spread_deg)) * walk_blend
+		direction = direction.normalized().rotated(off)
+		power = clampf(power * (1.0 + randf_range(-walk_power_spread, walk_power_spread) * walk_blend), 0.0, 1.0)
 	_cur_dir = direction.normalized()
 	_update_pose()
 	var arrow := bow.fire(direction, power, launch_point(direction), self, hurtbox_rids())
@@ -191,6 +227,8 @@ func _on_damaged(amount: float, source: Node) -> void:
 
 func _on_died(_source: Node) -> void:
 	dead = true
+	walking = false
+	figure.anim.speed_scale = 1.0
 	set_active(false)
 	ik_enabled = false
 	preview.clear_path()
@@ -210,6 +248,7 @@ func _process(delta: float) -> void:
 	var k := 1.0 - exp(-aim_follow_speed * delta)
 	_cur_dir = Vector2.from_angle(lerp_angle(_cur_dir.angle(), _target_dir.angle(), k))
 	bow.draw_amount = lerpf(bow.draw_amount, _target_draw if _aiming else 0.0, minf(1.0, k * 1.5))
+	_update_walk(delta)
 	_update_pose()
 	if _aiming and show_trajectory and control == Controller.HUMAN and _power > 0.02:
 		preview.show_path(launch_point(_cur_dir), _cur_dir * bow.speed_for(_power), bow.gravity, Arrow.world_wind)
@@ -217,14 +256,57 @@ func _process(delta: float) -> void:
 		preview.clear_path()
 
 
+## Sets the x range the archer may walk in, in global coordinates.
+func set_move_range(min_x: float, max_x: float) -> void:
+	move_min_x = min_x
+	move_max_x = max_x
+
+
+func _update_walk(delta: float) -> void:
+	var x := 0.0
+	if can_move and active and not dead and control == Controller.HUMAN:
+		x = move.get_axis()
+		if _aiming:
+			x *= aim_walk_factor
+	var moving := absf(x) > 0.05
+	if moving:
+		var speed := walk_speed * absf(x) * _scale()
+		if signf(x) != float(facing):
+			speed *= backpedal_factor
+		var gx := clampf(global_position.x + signf(x) * speed * delta, move_min_x, move_max_x)
+		moving = not is_equal_approx(gx, global_position.x)
+		global_position.x = gx
+		if ground and ground.has_method(&"height_at"):
+			global_position.y = ground.height_at(gx) + 2.0
+		if moving:
+			# Play the walk cycle backwards when backpedalling.
+			figure.anim.speed_scale = (1.0 if signf(x) == float(facing) else -1.0) * maxf(0.5, absf(x))
+	var blend_target := absf(x) if moving else 0.0
+	walk_blend = move_toward(walk_blend, blend_target, delta * (4.0 if blend_target > walk_blend else 2.5))
+	_sway_time += delta * TAU * 1.6
+	if moving != walking:
+		walking = moving
+		if walking:
+			figure.play(&"walk", 0.12)
+		else:
+			figure.anim.speed_scale = 1.0
+			figure.play(&"idle", 0.15)
+
+
+## Current bow sway from walking, in radians (0 when standing still).
+func _sway_angle() -> float:
+	return sin(_sway_time) * deg_to_rad(walk_sway_deg) * walk_blend
+
+
 func _update_pose() -> void:
 	if ik_enabled:
+		var dir := _cur_dir.rotated(_sway_angle()) if _aiming else _cur_dir
 		var shoulder := figure.bone_origin(&"UpperArmFront")
-		var grip := shoulder + _cur_dir * arm_reach * _scale()
+		var grip := shoulder + dir * arm_reach * _scale()
 		figure.solve_two_bone_ik(&"UpperArmFront", &"ForearmFront", grip, 1.0)
 		var hand := figure.bone_tip(&"ForearmFront")
 		bow.global_position = hand
-		bow.global_rotation = _cur_dir.angle()
+		bow.global_rotation = dir.angle()
 		figure.solve_two_bone_ik(&"UpperArmBack", &"ForearmBack", bow.nock_global(), -1.0)
 	else:
 		bow.global_position = figure.bone_tip(&"ForearmFront")
