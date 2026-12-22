@@ -44,6 +44,10 @@ func build() -> void:
 		var mid := (hi_in + sm_near) * 0.5
 		hanging_load("Hive%s1" % tag, mid, high - 330.0, high - 215.0, BrickPallet.Look.HIVE, Vector2(46, 58), CraneRope.Look.BRANCH)
 		hanging_load("Hive%s2" % tag, t + inner * 300.0, high - 120.0, FLOOR_Y - 215.0, BrickPallet.Look.HIVE, Vector2(46, 58), CraneRope.Look.BRANCH)
+		for spot in [Vector2(t + inner * 420.0, FLOOR_Y - 600.0), Vector2(t - inner * 60.0, FLOOR_Y - 640.0)]:
+			var cones := PineCones.new()
+			cones.position = spot
+			add(cones)
 		place(i, Vector2(t + inner * 40.0, low), t1 - 300.0, t2 + 300.0)
 	for n in d.get_children():
 		if n is BrickPallet and (n as BrickPallet).look == BrickPallet.Look.HIVE:

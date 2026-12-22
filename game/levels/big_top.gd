@@ -37,7 +37,13 @@ func build() -> void:
 		add(swing)
 		hanging_load("Sandbag" + tag, x + inward * 20.0, plat_y - 430.0, plat_y - 215.0, BrickPallet.Look.SANDBAG, Vector2(60, 70), CraneRope.Look.BALLOON)
 		crate(Vector2(x + inward * 80.0, plat_y), 44.0)
-		crate(Vector2(x + inward * 250.0, FLOOR_Y), 56.0, Crate.Style.BARREL)
+		if i == 1:  # the left side has the seesaw there
+			crate(Vector2(x + inward * 330.0, FLOOR_Y), 56.0, Crate.Style.BARREL)
+		var cannon := CircusCannon.new()
+		cannon.name = "Cannon" + tag
+		cannon.facing = inward
+		cannon.position = Vector2(x + inward * 190.0, FLOOR_Y)
+		add(cannon)
 		place(i, Vector2(x - inward * 30.0, plat_y), x1 - 330.0, x2 + 330.0)
 	var tramp := Bouncer.new()
 	tramp.name = "Trampoline"
@@ -46,5 +52,10 @@ func build() -> void:
 	tramp.bounce = 1350.0
 	tramp.position = Vector2((x1 + x2) * 0.5, FLOOR_Y - 70.0)
 	add(tramp)
+	var seesaw := Seesaw.new()
+	seesaw.name = "Seesaw"
+	seesaw.width = 220.0
+	seesaw.position = Vector2((x1 + x2) * 0.5 - 380.0, FLOOR_Y)
+	add(seesaw)
 	d._frame_bottom = FLOOR_Y + 40.0
 	d._frame_margin = 1000.0

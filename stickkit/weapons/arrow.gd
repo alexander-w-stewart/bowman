@@ -49,6 +49,14 @@ var launch_check_from := Vector2.INF
 ## it can come down on its own shooter. INF (default) = ignore them for good.
 var exclude_until := INF
 var flying := false
+## A golden arrow flies dead straight (no gravity, no wind) and is drawn gold.
+var golden := false:
+	set(v):
+		golden = v
+		queue_redraw()
+## Set by a target's on_arrow_hit() to let the arrow fly on through it (glass,
+## a sail, a rubber duck). Cleared after use.
+var pass_through_once := false
 ## What the arrow hit, if anything.
 var hit_target: Node
 var _age := 0.0
@@ -56,6 +64,7 @@ var _done := false
 
 
 func _ready() -> void:
+	add_to_group(&"arrows")
 	queue_redraw()
 
 
@@ -89,7 +98,8 @@ func _physics_process(delta: float) -> void:
 			global_position = blocked.position
 			_impact(blocked.collider, blocked.position)
 			return
-	velocity += (Vector2(0, gravity) + world_wind * wind_factor) * delta
+	if not golden:
+		velocity += (Vector2(0, gravity) + world_wind * wind_factor) * delta
 	var from := global_position
 	var to := from + velocity * delta
 	var query := PhysicsRayQueryParameters2D.create(from, to, collision_mask, exclude)
@@ -107,6 +117,7 @@ func _physics_process(delta: float) -> void:
 
 
 func _impact(collider: Object, point: Vector2) -> void:
+	var age := _age
 	flying = false
 	global_position = point
 	global_rotation = velocity.angle()
@@ -116,6 +127,16 @@ func _impact(collider: Object, point: Vector2) -> void:
 		(collider as Hurtbox).take_hit(damage, self, point)
 	elif collider and collider.has_method("on_arrow_hit"):
 		collider.call("on_arrow_hit", self, point)
+	if pass_through_once:
+		# The target let us through: carry on, ignoring it from now on.
+		pass_through_once = false
+		flying = true
+		hit_target = null
+		_age = age
+		if collider is CollisionObject2D:
+			exclude.append((collider as CollisionObject2D).get_rid())
+		global_position = point + velocity.normalized() * 2.0
+		return
 	if stick_on_hit and is_instance_valid(hit_target) and hit_target.is_inside_tree():
 		# Embed the tip a little and ride along with whatever we hit.
 		global_position += velocity.normalized() * 10.0
@@ -133,7 +154,29 @@ func _finish() -> void:
 	finished.emit(self)
 
 
+## Throws a stuck arrow back into flight (an arrow in the ground kicked out).
+func relaunch(v: Vector2, by: Node, ignore: Array[RID] = []) -> void:
+	if flying or not is_inside_tree():
+		return
+	var scene := get_tree().current_scene
+	if get_parent() != scene:
+		reparent(scene, true)
+	shooter = by
+	exclude = ignore
+	exclude_until = INF
+	velocity = v
+	global_rotation = v.angle()
+	hit_target = null
+	modulate.a = 1.0
+	_age = 0.0
+	_done = false
+	flying = true
+
+
 func _draw() -> void:
+	if golden:
+		StickStroke.arrow(self, Vector2.ZERO, Vector2.RIGHT, length, shaft_width + 1.0, Color(0.95, 0.75, 0.15), Color(1.0, 0.9, 0.4), Color(1.0, 0.85, 0.2))
+		return
 	StickStroke.arrow(self, Vector2.ZERO, Vector2.RIGHT, length, shaft_width, shaft_color, head_color, fletch_color)
 
 

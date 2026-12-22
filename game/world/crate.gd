@@ -56,6 +56,8 @@ var _broken := false
 var _prev_velocity := Vector2.ZERO
 var _kicker: Node
 var _kicker_grace := 0.0
+## A snowman whose head was kicked off.
+var headless := false
 
 
 func _ready() -> void:
@@ -121,12 +123,33 @@ func kicked(impulse: Vector2, point: Vector2, _by: Node) -> void:
 			_broken = true
 			shatter.call_deferred()
 		return
+	if style == Style.SNOWMAN and not headless:
+		_pop_head(impulse, _by)
+		return
 	sleeping = false
 	_kicker = _by
 	_kicker_grace = 0.4
 	# Light boxes get the full kick; heavy ones only as much as a light one.
 	apply_impulse(impulse * minf(mass, 1.0), (point - global_position) * 0.3)
 	angular_velocity += signf(impulse.x) * randf_range(3.0, 7.0) / maxf(mass, 1.0)
+
+
+## A kicked snowman loses its head, which rolls off as a Snowball.
+func _pop_head(impulse: Vector2, by: Node) -> void:
+	headless = true
+	var rad := size.x * 0.5
+	var head_at := to_global(Vector2(0, -size.y * 0.5 + rad * 0.65))
+	var ball := Snowball.new()
+	ball.radius = rad * 0.62
+	ball.kicker = by
+	get_parent().add_child(ball)
+	ball.global_position = head_at
+	ball.linear_velocity = impulse * 0.9
+	ball.angular_velocity = signf(impulse.x) * 8.0
+	var old := size.y
+	size = Vector2(size.x, size.x * 0.95)
+	position.y += (old - size.y) * 0.5
+	FloatingText.spawn(get_parent(), head_at + Vector2(0, -30), "HEADS UP!", Color(0.85, 0.95, 1.0), 36)
 
 
 ## Breaks the box into falling planks.
@@ -261,6 +284,9 @@ func _draw() -> void:
 			var rad := size.x * 0.5
 			draw_circle(Vector2(0, r.end.y - rad * 0.9), rad * 0.9, Color(0.97, 0.98, 1.0))
 			draw_circle(Vector2(0, r.end.y - rad * 0.9), rad * 0.9, edge_color, false, 3.0)
+			if headless:
+				_draw_cracks(r)
+				return
 			draw_circle(Vector2(0, r.position.y + rad * 0.65), rad * 0.62, Color(0.97, 0.98, 1.0))
 			draw_circle(Vector2(0, r.position.y + rad * 0.65), rad * 0.62, edge_color, false, 3.0)
 			draw_circle(Vector2(-rad * 0.2, r.position.y + rad * 0.55), 3.0, edge_color)

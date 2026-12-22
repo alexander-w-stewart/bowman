@@ -122,6 +122,18 @@ func _rebuild() -> void:
 
 # --- drawing -----------------------------------------------------------------
 
+## The high windows on the back wall, as global rects.
+func window_rects() -> Array[Rect2]:
+	var out: Array[Rect2] = []
+	var h := _half()
+	var bays := maxi(1, int(width / bay_width))
+	var bw := width / bays
+	for i in bays:
+		var cx := -h + bw * (i + 0.5)
+		out.append(Rect2(to_global(Vector2(cx - 70, -height + 50)), Vector2(140, 110)))
+	return out
+
+
 ## Back wall, columns, windows, light and lamps (behind everything).
 func _draw() -> void:
 	var h := _half()

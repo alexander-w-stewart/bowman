@@ -24,6 +24,11 @@ extends MovingPlatform
 @export var sail_color := Color(0.96, 0.94, 0.86)
 @export var trim_color := Color(0.75, 0.2, 0.18)
 @export var edge_color := Color(0.08, 0.08, 0.1)
+## The sail is down (shot to shreds): furled on the yard.
+@export var sail_down := false:
+	set(v):
+		sail_down = v
+		queue_redraw()
 
 var _deck: CollisionShape2D
 var _bulwarks: Array[CollisionShape2D] = []
@@ -91,11 +96,18 @@ func _draw() -> void:
 	var mx := -f * length * 0.12
 	draw_line(Vector2(mx, 0), Vector2(mx, -mast_height - 40), edge_color, 14.0)
 	draw_line(Vector2(mx, 0), Vector2(mx, -mast_height - 40), Color(0.5, 0.33, 0.18), 8.0)
-	var sail := PackedVector2Array([Vector2(mx - 150, -mast_height + 70), Vector2(mx + 150, -mast_height + 70),
-		Vector2(mx + 170, -200), Vector2(mx - 170, -200)])
-	draw_colored_polygon(sail, sail_color)
-	sail.append(sail[0])
-	draw_polyline(sail, edge_color, 3.0)
+	if sail_down:
+		var bundle := Rect2(mx - 150, -mast_height + 66, 300, 26)
+		draw_rect(bundle, sail_color.darkened(0.1))
+		for k in 5:
+			draw_line(Vector2(mx - 120 + k * 60, bundle.position.y), Vector2(mx - 120 + k * 60, bundle.end.y), edge_color, 2.0)
+		draw_rect(bundle, edge_color, false, 3.0)
+	else:
+		var sail := PackedVector2Array([Vector2(mx - 150, -mast_height + 70), Vector2(mx + 150, -mast_height + 70),
+			Vector2(mx + 170, -200), Vector2(mx - 170, -200)])
+		draw_colored_polygon(sail, sail_color)
+		sail.append(sail[0])
+		draw_polyline(sail, edge_color, 3.0)
 	draw_line(Vector2(mx - 160, -mast_height + 70), Vector2(mx + 160, -mast_height + 70), Color(0.5, 0.33, 0.18), 6.0)
 	# Flag.
 	draw_colored_polygon(PackedVector2Array([Vector2(mx, -mast_height - 40), Vector2(mx + 60 * f, -mast_height - 26), Vector2(mx, -mast_height - 12)]), trim_color)

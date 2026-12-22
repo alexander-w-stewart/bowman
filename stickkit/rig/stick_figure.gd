@@ -51,6 +51,19 @@ signal animation_finished(anim_name: StringName)
 		accent_color = v
 		queue_redraw()
 
+## A hat: &"" none, &"party" a party hat.
+@export var hat: StringName = &"":
+	set(v):
+		hat = v
+		queue_redraw()
+## A little bird sitting on the head.
+@export var head_bird := false:
+	set(v):
+		head_bird = v
+		queue_redraw()
+## Extra headbands (trophies taken from others), worn above the own one.
+var trophy_bands: Array[Color] = []
+
 @export_group("Animation")
 ## Animation played on start (leave empty for none).
 @export var autoplay_animation: StringName = &"idle"
@@ -166,6 +179,45 @@ func _draw() -> void:
 		draw_arc(center, head_radius - line_width * 0.5, 0.0, TAU, 40, line_color, line_width, true)
 	if show_headband:
 		_draw_headband(center, up)
+	for i in mini(trophy_bands.size(), 3):
+		_draw_band_line(center + up * head_radius * (0.62 + 0.22 * i) , up, trophy_bands[i], 0.75 - 0.15 * i)
+	if hat == &"party":
+		_draw_party_hat(center, up)
+	if head_bird:
+		_draw_head_bird(center + up * head_radius * (2.3 if hat == &"party" else 1.0), up)
+
+
+func _draw_band_line(at: Vector2, up: Vector2, color: Color, half_scale: float) -> void:
+	var across := up.orthogonal()
+	var half := head_radius * half_scale
+	StickStroke.segment(self, at - across * half, at + across * half, maxf(line_width * 0.6, 3.0), color)
+
+
+func _draw_party_hat(center: Vector2, up: Vector2) -> void:
+	var across := up.orthogonal()
+	var r := head_radius
+	var base := center + up * r * 0.7
+	var tip := center + up * r * 2.4
+	var cone := PackedVector2Array([base - across * r * 0.75, base + across * r * 0.75, tip])
+	draw_colored_polygon(cone, accent_color.lightened(0.2))
+	for t in [0.35, 0.65]:
+		var a := (base - across * r * 0.75).lerp(tip, t)
+		var b := (base + across * r * 0.75).lerp(tip, t)
+		draw_line(a, b, Color(1, 0.9, 0.3), 3.0)
+	cone.append(cone[0])
+	draw_polyline(cone, line_color, 2.5)
+	draw_circle(tip, 4.5, Color(1, 0.95, 0.5))
+
+
+func _draw_head_bird(seat: Vector2, up: Vector2) -> void:
+	var f := float(facing)
+	var body := seat + up * 7.0
+	draw_circle(body, 8.0, line_color)
+	var head := body + Vector2(7.0 * f, -6.0)
+	draw_circle(head, 5.0, line_color)
+	draw_colored_polygon(PackedVector2Array([head + Vector2(4 * f, -2), head + Vector2(11 * f, 0), head + Vector2(4 * f, 2)]), Color(0.95, 0.65, 0.1))
+	draw_circle(head + Vector2(2 * f, -1.5), 1.5, Color.WHITE)
+	StickStroke.segment(self, body, body + Vector2(-12 * f, -3), 3.0, line_color)
 
 
 func _draw_headband(center: Vector2, up: Vector2) -> void:

@@ -33,6 +33,16 @@ extends Node2D
 		queue_redraw()
 ## Clouds drift this many pixels per second.
 @export var cloud_speed := 12.0
+## The sun wears sunglasses (it was shot three times).
+@export var sunglasses := false:
+	set(v):
+		sunglasses = v
+		queue_redraw()
+## Night in space: stars and the Earth instead of the sun and clouds.
+@export var night := false:
+	set(v):
+		night = v
+		queue_redraw()
 
 var _t := 0.0
 
@@ -47,10 +57,29 @@ func _process(delta: float) -> void:
 func _draw() -> void:
 	draw_polygon(PackedVector2Array([Vector2.ZERO, Vector2(size.x, 0), size, Vector2(0, size.y)]),
 		PackedColorArray([sky_top, sky_top, sky_bottom, sky_bottom]))
-	draw_circle(sun_position, 70, Color(1, 0.95, 0.75, 0.35), true, -1.0, true)
-	draw_circle(sun_position, 52, Color(1, 0.93, 0.6), true, -1.0, true)
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_value
+	if night:
+		for i in 140:
+			var p := Vector2(rng.randf() * size.x, rng.randf() * size.y * 0.7)
+			var tw := 0.6 + 0.4 * sin(_t * rng.randf_range(1.0, 3.0) + i)
+			draw_circle(p, rng.randf_range(1.0, 2.6), Color(1, 1, 1, tw))
+		# The Earth, where the sun would be.
+		draw_circle(sun_position, 64, Color(0.25, 0.45, 0.85), true, -1.0, true)
+		for k in 5:
+			draw_circle(sun_position + Vector2(rng.randf_range(-35, 35), rng.randf_range(-35, 35)), rng.randf_range(10, 22), Color(0.3, 0.65, 0.35), true, -1.0, true)
+		draw_arc(sun_position, 64, 0, TAU, 48, Color(0.7, 0.85, 1.0, 0.5), 6.0, true)
+		_hills(rng, size.y * 0.66, 60.0, far_hills)
+		_hills(rng, size.y * 0.76, 40.0, near_hills)
+		return
+	draw_circle(sun_position, 70, Color(1, 0.95, 0.75, 0.35), true, -1.0, true)
+	draw_circle(sun_position, 52, Color(1, 0.93, 0.6), true, -1.0, true)
+	if sunglasses:
+		for s in [-1.0, 1.0]:
+			draw_circle(sun_position + Vector2(s * 20, -6), 16, Color(0.08, 0.08, 0.1), true, -1.0, true)
+			draw_line(sun_position + Vector2(s * 36, -10), sun_position + Vector2(s * 50, -18), Color(0.08, 0.08, 0.1), 4.0)
+		draw_line(sun_position + Vector2(-6, -8), sun_position + Vector2(6, -8), Color(0.08, 0.08, 0.1), 4.0)
+		draw_arc(sun_position + Vector2(0, 12), 16, 0.4, PI - 0.4, 12, Color(0.45, 0.3, 0.1), 3.0, true)
 	for i in 5:
 		var cx := fposmod(rng.randf_range(0, size.x) + _t * cloud_speed * rng.randf_range(0.6, 1.4), size.x + 400) - 200
 		var cy := rng.randf_range(80, size.y * 0.35)

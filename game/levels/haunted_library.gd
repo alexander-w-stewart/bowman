@@ -48,6 +48,13 @@ func build() -> void:
 		_chandelier("Top" + tag, (tall_a + tall_b) * 0.5 + inward * 30.0, ceiling, tall_top - 215.0)
 		_chandelier("Floor" + tag, start, ceiling, FLOOR_Y - 215.0)
 		place(i, Vector2(start, FLOOR_Y), inner.x + 20.0, inner.y - 20.0)
+	var ghost := LibraryGhost.new()
+	ghost.name = "Ghost"
+	for n in d.get_children():
+		if n is PlatformDeck:
+			var deck := n as PlatformDeck
+			ghost.spots.append(deck.global_position + Vector2(randf_range(-0.3, 0.3) * deck.width, -10.0))
+	add(ghost, false)
 	d._frame_margin = 1000.0
 
 

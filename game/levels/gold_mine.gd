@@ -56,4 +56,9 @@ func build() -> void:
 		cart.hurt_speed = 220.0
 		cart.max_hurt = 30.0
 	crate(Vector2((x1 + x2) * 0.5, FLOOR_Y), 64.0)
+	for lx in [x1 + 520.0, (x1 + x2) * 0.5 + 140.0, x2 - 520.0]:
+		var lamp := Lantern.new()
+		lamp.cord = 170.0
+		lamp.position = Vector2(lx, FLOOR_Y - 760.0 + 40.0 + 170.0)
+		add(lamp)
 	d._frame_margin = 1350.0

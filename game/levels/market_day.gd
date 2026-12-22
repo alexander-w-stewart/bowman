@@ -39,6 +39,15 @@ func build() -> void:
 		crate(Vector2(s + inward * 420.0 + inward * 130.0, FLOOR_Y), 56.0, Crate.Style.FRUIT)
 		crate(Vector2(s + inward * 160.0, balcony_y), 50.0, Crate.Style.FRUIT)
 		crate(Vector2(s + inward * 150.0, FLOOR_Y - shop_h), 50.0)
+		for w in shop.window_rects():
+			var pane := GlassPane.new()
+			pane.size = w.size
+			pane.position = w.get_center()
+			add(pane)
+		var lamp := Lantern.new()
+		lamp.cord = 40.0
+		lamp.position = Vector2(s + inward * 170.0, balcony_y + 16.0 + 40.0)
+		add(lamp)
 		place(i, Vector2(s + inward * 260.0, FLOOR_Y), s1 - 300.0, s2 + 300.0)
 	# A shared stall in the middle of the street.
 	var mid := Bouncer.new()
@@ -50,4 +59,5 @@ func build() -> void:
 	add(mid)
 	crate(Vector2((s1 + s2) * 0.5 - 120.0, FLOOR_Y), 56.0, Crate.Style.FRUIT)
 	crate(Vector2((s1 + s2) * 0.5 + 120.0, FLOOR_Y), 56.0, Crate.Style.FRUIT)
+	Chicken.flock(d, 2, s1 + 300.0, s2 - 300.0, d.ground)
 	d._frame_margin = 1100.0

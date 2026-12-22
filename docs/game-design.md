@@ -11,6 +11,7 @@
 - **Sprint:** Shift, or the left-stick click. 1.7× walking speed; not while the bow is drawn. Settings (main menu) chooses Hold (default: sprint while held) or Toggle (a press turns it on until pressed again or you stop).
 - **Crouch:** (a low, hunched half-kneel, back shin on the ground) hold S / down, d-pad down, or push the left stick down. Lower, so arrows aimed at your head can fly over; you creep at 35 % speed (stick down and a little sideways). Settings sets the stick's crouch cone: Narrow 45°, Normal 90° (default), Wide 135°.
 - **Kick:** right mouse button, or RB on a controller. The front leg snaps out to about 100 px in front (a third of a second, then 0.5 s before the next). Another archer it reaches takes 10 damage and is thrown back (and off a ladder); a loose box, keg or fruit flies off (a small box about 500 px, a heavy one much less); a fixed block (merlon, ice, beam) cracks as if shot. Not while climbing or sliding; works in the air. The computer kicks anyone who comes within reach. There is no invisible line between the players: on every level but Cabins (walled rooms) and Pirate Ships (two ships) they can walk right up to each other - and past: each archer turns to face the other once they have crossed. With the mouse, a right click while drawing also lets the arrow down.
+- **Taunt:** tap down (S / stick down) twice quickly. The archer dances for a second; an arrow that hits mid-taunt does 5 extra damage.
 - **Slide:** crouch while sprinting forward to slide: lower still, about 180 px in half a second, ending in a crouch. Jump to cancel it.
 - **Jump:** Space, or A on a controller. You can shoot in the air, but it counts as moving flat out for accuracy.
 - **Walk:** A/D (or the arrow keys) on the keyboard, the left stick or d-pad on a controller. You can walk while drawing, but slower, and the bow sways: a shot loosed on the move leaves along the sway plus a little random spread, so stand still for the best accuracy. In Duel you can walk up to 300 px either side of your starting spot.
@@ -37,8 +38,46 @@
 | Haunted Library | Indoors. Tall and low bookcases you stand on, each with a rolling library ladder: while on one, left/right rolls it along its rail. Stacks of books for cover. Chandeliers hang from chains over the tall bookcase and over each archer's spot: shoot the chain and it crashes down (35–50 damage) and shatters. |
 | Market Day | Two shops with a balcony (ladder at the side) and a roof. Market stalls' striped awnings are trampolines: land on one and you fly about 490 px up (onto the balcony or the roof); hold down to stand on it. Fruit crates burst into rolling fruit that is slippery underfoot. |
 | Frozen Fort | Two ice forts on a frozen field: the ground is slippery (you speed up and slow down slowly). Each archer starts under their fort's ice shelf with four icicles over their head: shoot the other side's icicles to drop them (20–30 damage). Ice blocks crack, then shatter (two hits); snowmen are cover. Ice ladders up to the shelf and the top. |
+| Moon (secret) | Found in the lobby (see Easter eggs). Cratered grey ground, a lander and a flag; low gravity (jumps about 3× as high and floaty, arrows drop a third as fast), no wind. |
 | Big Top | A circus tent (no wind). Archers start on high platforms (480 px up, ladder from the ring). A trapeze swings out from each platform: jump on and it carries you; leap off and you keep its speed - across to the other trapeze, if you time it. Balloons hold sandbags over the platforms: pop one to drop the bag (40–60). A trampoline in the ring. |
 | Wild West | A saloon and a bank with balconies and ladders, barrels for cover, and a water tower in the middle on two wooden legs (three hits each; you can walk past them, but arrows hit them). Break a leg and the tank topples that way and a wave sweeps the street on that side: 15 damage and a knock-down to anyone on the ground (balconies are safe). |
+
+## Easter eggs and extras
+Hidden things for players to find (all in `game/extras/`; `Extras` wires the common ones into Duel and Hunt).
+
+**Everywhere**
+| What | How |
+|---|---|
+| Golden arrow | About one match in three, one loose box glints gold now and then. Break it and a golden arrow drops; walk over it. Your next shot flies dead straight (no gravity, no wind) and does double damage. |
+| Robin Hood | An arrow that lands within 16 px of the tip of an arrow already stuck there splits it: "ROBIN HOOD!". |
+| The sun | Outdoors, hit the sun with three arrows: it puts on sunglasses and the sky turns to sunset. |
+| Headband | A headshot knocks the headband off. Walk over it: the owner puts it back on, the other archer wears it as a trophy. |
+| Kicked arrows | Kick an arrow stuck in the floor or a wall: it flies out again (8 damage). |
+| Taunt / dance-off | Tap down twice to taunt (+5 damage if shot meanwhile). If both archers taunt within 2 s of each other, it becomes a dance-off with confetti (the computer joins in sometimes). |
+
+**In the lobby**
+| Code | Effect |
+|---|---|
+| Up up down down left right left right B A (keys or d-pad and pad buttons) | Party mode: party hats, confetti trails behind arrows. Again to turn off. |
+| Wiggle the level picker left/right across Hills 10 times quickly | Unlocks the **Moon** (saved): low gravity for jumps, arrows and rocks, no wind, craters, the Earth in a starry sky, a lander and a flag. |
+
+**Levels**
+| Level | Extras |
+|---|---|
+| Hills | Three chickens. Kick one and it flies off squawking; shoot one and it goes up in feathers. |
+| Cabins | Glass in the windows: the first arrow through shatters it. |
+| Warehouse | Glass in the high windows. |
+| Building Site | A seesaw in the middle (with a box on it). Land on one end from a height (or drop something heavy on it) and whoever stands on the other end flies up. |
+| Pirate Ships | A cannon at each stern: kick it to fire a cannonball at the other ship (explodes, 30 damage near the middle; 10 s reload). Six arrows in a sail bring it down and that ship stops rocking. A parrot hops between the crow's nests when an arrow comes near. A rubber duck bobs between the ships: shoot it and it squeaks. |
+| Treehouse Wars | Pine cones on the branch tips: shoot them and three drop (6 damage each, "BONK!"). |
+| Gold Mine | Lanterns over the TNT and the middle: shoot one and it drops and sets the floor alight for 4 s (8 damage a second, sets off TNT). |
+| Castle Siege | An iron portcullis hangs on a chain inside each gate. Shoot the chain and it slams down (25 damage to anyone under it) and shuts the way through for walking; arrows fly between the bars. |
+| Haunted Library | Now and then a book flies off a shelf by itself (5 damage) and a ghost shows for 3 s nearby. Shoot it for +10 HP. |
+| Market Day | Lanterns under the balconies; glass in the shop windows; two chickens. |
+| Frozen Fort | Kick a snowman and its head rolls off across the ice, hurting whoever it runs into. |
+| Big Top | A circus cannon beside each platform: stand at it and press up to be fired across the tent. A seesaw in the ring. |
+| Wild West | Swinging saloon doors (kick them to slap whoever is on the other side: 5 damage); a hay cart on each side: climb in and crouch, and the computer can't see you to aim; glass windows; three chickens. |
+| Hunt | A bird flying low over a hunter may land on their head and sit there until they jump. |
 
 ## Birds (Hunt)
 | Bird | Points | Notes |

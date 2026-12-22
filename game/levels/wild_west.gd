@@ -21,7 +21,22 @@ func build() -> void:
 		house.color = Color(0.72, 0.5, 0.32) if i == 0 else Color(0.6, 0.46, 0.36)
 		house.sign_text = "SALOON" if i == 0 else "BANK"
 		house.position = Vector2(s, FLOOR_Y)
+		house.swing_doors = true
 		add_back(house)
+		var doors := SaloonDoors.new()
+		doors.name = "Doors" + tag
+		doors.position = Vector2(s, FLOOR_Y)
+		add(doors)
+		for w in house.window_rects():
+			var pane := GlassPane.new()
+			pane.size = w.size
+			pane.position = w.get_center()
+			add(pane)
+		var cart := HayCart.new()
+		cart.name = "HayCart" + tag
+		cart.position = Vector2(s + inward * 480.0, FLOOR_Y - cart.size.y * 0.5 - 0.5)
+		cart.sleeping = true
+		add(cart)
 		var balcony := FLOOR_Y - 240.0
 		deck("Balcony" + tag, s - inward * 220.0, s + inward * 220.0, balcony, PlatformDeck.Look.BALCONY)
 		ladder("Ladder" + tag, s - inward * 244.0, FLOOR_Y, 240.0)
@@ -35,4 +50,5 @@ func build() -> void:
 	add_back(tower)
 	tower.build(d, d.archers[0])
 	tower.toppled.connect(func(_dir: int) -> void: d.camera.shake(0.6))
+	Chicken.flock(d, 3, s1 + 300.0, s2 - 300.0, d.ground)
 	d._frame_margin = 1150.0

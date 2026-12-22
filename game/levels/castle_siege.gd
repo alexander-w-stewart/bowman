@@ -62,9 +62,23 @@ func build() -> void:
 		add(chain)
 		chain.load_path = chain.get_path_to(db)
 		chain.cut.connect(func(_r: CraneRope) -> void: d.camera.shake(0.3))
+		var pc := Portcullis.new()
+		pc.name = "Portcullis" + tag
+		pc.position = Vector2(gate - inward * 16.0, FLOOR_Y)
+		add(pc)
+		var pchain := CraneRope.new()
+		pchain.name = "PortChain" + tag
+		pchain.look = CraneRope.Look.CHAIN
+		pchain.position = Vector2(gate - inward * 16.0, top + 20.0)
+		pchain.length = (FLOOR_Y - pc.raised - pc.height) - (top + 20.0)
+		add(pchain)
+		pchain.load_path = pchain.get_path_to(pc)
+		pchain.cut.connect(func(_r: CraneRope) -> void: d.camera.shake(0.3))
 		crate(Vector2(c - inward * 60.0, FLOOR_Y), 56.0)
 		place(i, Vector2(c + inward * 20.0, top), c1 - 300.0, c2 + 300.0)
 	for k in 3:
 		crate(Vector2(lerpf(g1 + bridge + 120.0, g2 - bridge - 120.0, (k + 0.5) / 3.0), FLOOR_Y), [56.0, 64.0, 48.0][k], Crate.Style.BARREL if k == 1 else Crate.Style.WOOD)
+	for a in d.archers:
+		a.world_mask |= 64  # bump into a lowered portcullis (arrows fly between the bars)
 	d._frame_bottom = FLOOR_Y + 40.0
 	d._frame_margin = 1100.0

@@ -9,6 +9,7 @@ const DECK_Y := 900.0
 
 var ships: Array[Ship] = []
 var _home: Array[Vector2] = []  # start spot, in each ship's local space
+var _perches: Array = []  # [ship, local spot] for the parrot
 
 
 func build() -> void:
@@ -52,14 +53,43 @@ func build() -> void:
 		keg(Vector2(bow - f * 120.0, DECK_Y))
 		keg(Vector2(c + mx + f * 40.0, DECK_Y))
 		crate(Vector2(c - f * (ship.length * 0.5 - 50.0), DECK_Y), 56.0)
+		# A cannon at the stern, aimed at the other ship (kick it to fire);
+		# a sail that tears; a perch on the crow's nest.
+		var cannon := ShipCannon.new()
+		cannon.name = "Cannon%d" % (i + 1)
+		cannon.facing = f
+		cannon.position = Vector2(-f * 190.0, 0.0)
+		ship.add_child(cannon)
+		var sail := ShipSail.new()
+		sail.name = "Sail%d" % (i + 1)
+		sail.ship = ship
+		sail.size = Vector2(320, ship.mast_height - 270.0)
+		sail.position = Vector2(mx, (-ship.mast_height + 70.0 - 200.0) * 0.5)
+		ship.add_child(sail)
+		_perches.append([ship, Vector2(mx + f * 46.0, -390.0)])
 		var start := c + f * 10.0
 		_home.append(Vector2(start - c, -2.0))
 		place(i, Vector2(start, DECK_Y), c - ship.length * 0.5 + 30.0, c + ship.length * 0.5 - 30.0)
+	for i in 2:
+		(ships[i].get_node("Cannon%d" % (i + 1)) as ShipCannon).target = ships[1 - i]
 	var sea := Sea.new()
 	sea.name = "Sea"
 	sea.z_index = 4
 	sea.position = Vector2((c1 + c2) * 0.5, SEA_Y)
 	d.add_child(sea)
+	var parrot := Parrot.new()
+	parrot.name = "Parrot"
+	parrot.perches = _perches
+	var home: Array = _perches.pick_random()
+	parrot.position = home[1]
+	(home[0] as Node).add_child(parrot)
+	var duck := RubberDuck.new()
+	duck.name = "Duck"
+	duck.sea = sea
+	duck.min_x = c1 + ships[0].length * 0.5 + 120.0
+	duck.max_x = c2 - ships[1].length * 0.5 - 120.0
+	duck.position = Vector2(randf_range(duck.min_x, duck.max_x), SEA_Y)
+	d.add_child(duck)
 	d._frame_bottom = SEA_Y + 60.0
 	d._frame_margin = 1100.0
 

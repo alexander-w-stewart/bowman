@@ -20,9 +20,21 @@ enum Look { TREE, SHOP, SALOON, CASTLE, FORT }
 		color = v
 		queue_redraw()
 @export var sign_text := ""
+## Saloon: leave out the painted half-doors (real SaloonDoors swing there).
+@export var swing_doors := false
 ## Castle: which way the flag flies (1 = right, red; -1 = left, blue).
 @export var flag_side := 1
 @export var edge_color := Color(0.08, 0.08, 0.1)
+
+
+## The upstairs windows of a shop or saloon, as global rects.
+func window_rects() -> Array[Rect2]:
+	var out: Array[Rect2] = []
+	if look != Look.SHOP and look != Look.SALOON:
+		return out
+	for x in [-size.x * 0.25, size.x * 0.25]:
+		out.append(Rect2(to_global(Vector2(x - 36, -size.y + 70)), Vector2(72, 90)))
+	return out
 
 
 func _draw() -> void:
@@ -61,7 +73,7 @@ func _draw() -> void:
 				draw_rect(win, edge_color, false, 4.0)
 			var door := Rect2(-50, -170, 100, 170)
 			draw_rect(door, color.darkened(0.45))
-			if look == Look.SALOON:
+			if look == Look.SALOON and not swing_doors:
 				for s in [-1.0, 1.0]:
 					draw_rect(Rect2(s * 48.0 - (40.0 if s > 0 else 0.0), -130, 40, 70), color.lightened(0.15))
 					draw_rect(Rect2(s * 48.0 - (40.0 if s > 0 else 0.0), -130, 40, 70), edge_color, false, 3.0)

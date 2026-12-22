@@ -45,6 +45,7 @@ const LEVEL_SCRIPTS := [
 	"res://game/levels/frozen_fort.gd",
 	"res://game/levels/big_top.gd",
 	"res://game/levels/wild_west.gd",
+	"res://game/levels/moon.gd",
 ]
 
 var game_over := false
@@ -92,6 +93,10 @@ func _ready() -> void:
 	_apply_inputs()
 	Input.joy_connection_changed.connect(func(_d: int, _c: bool) -> void: _apply_inputs())
 	_build_level()
+	var extras := Extras.new()
+	extras.name = "Extras"
+	add_child(extras)
+	extras.setup(self, archers, fx, camera, $Sky/Backdrop, not _indoors)
 	_change_wind()
 	_frame_both(true)
 	banner.text = "Ready..."
@@ -162,7 +167,7 @@ func _ai_loop(i: int) -> void:
 	var a := archers[i]
 	await get_tree().create_timer(randf_range(ai_pause.x, ai_pause.y), false).timeout
 	while is_instance_valid(a) and not game_over and not a.dead:
-		if a.can_shoot() and not a.ai.is_busy():
+		if a.can_shoot() and not a.ai.is_busy() and not archers[1 - i].get_meta(&"hidden", false):
 			var foe := archers[1 - i]
 			a.ai_take_shot(foe.aim_point(), [foe.head_point()])
 			while is_inside_tree() and is_instance_valid(a) and a.ai.is_busy():
@@ -223,6 +228,14 @@ func _build_cabins() -> void:
 		a.position = Vector2(start, cabin.height_at(start) + 2.0)
 		a.set_move_range(r.x, r.y)
 		a.ground = cabin
+		# Glass in the window: the first arrow out shatters it.
+		var pane := GlassPane.new()
+		pane.name = "Window%d" % (i + 1)
+		pane.dark_when_broken = false
+		pane.size = Vector2(12, cabin.window_top - cabin.window_sill)
+		pane.z_index = cabin.front_z_index + 1
+		add_child(pane)
+		pane.global_position = cabin.window_center()
 	_frame_margin = 1350.0
 
 
@@ -293,6 +306,8 @@ func _build_warehouse() -> void:
 		var mid_size: float = [48.0, 64.0].pick_random()
 		_add_crate(Vector2(lerpf(near, far, randf_range(0.45, 0.6)), top), mid_size)
 		_add_crate(Vector2(lerpf(near, far, randf_range(0.3, 0.34)), top), 48.0)
+	for w in hall.window_rects():
+		_add_window(w)
 	var r := hall.inner_range(40.0)
 	for i in 2:
 		var a := archers[i]
@@ -362,7 +377,15 @@ func _build_site() -> void:
 		rope.cut.connect(func(_r: CraneRope) -> void: camera.shake(0.25))
 	# A few loose boxes between the towers.
 	for i in 3:
+		if i == 1:
+			continue
 		_add_crate(Vector2(lerpf(x1 + 380.0, x2 - 380.0, (i + 0.5) / 3.0) + randf_range(-60.0, 60.0), floor_y), [48.0, 64.0, 80.0].pick_random())
+	var seesaw := Seesaw.new()
+	seesaw.name = "Seesaw"
+	seesaw.position = Vector2(mid, floor_y)
+	add_child(seesaw)
+	move_child(seesaw, archers[0].get_index())
+	_add_crate(Vector2(mid + 100.0, floor_y - seesaw.pivot_height - 12.0), 40.0)
 	# Archers start just in front of their tower; step back under it for cover.
 	for i in 2:
 		var a := archers[i]
@@ -372,6 +395,16 @@ func _build_site() -> void:
 	for a in archers:
 		a.set_move_range(x1 - 300.0, x2 + 300.0)
 	_frame_margin = 1500.0
+
+
+## A pane of glass over a window (global rect), shattered by arrows.
+func _add_window(r: Rect2) -> GlassPane:
+	var pane := GlassPane.new()
+	pane.size = r.size
+	add_child(pane)
+	move_child(pane, archers[0].get_index())
+	pane.global_position = r.get_center()
+	return pane
 
 
 func _add_deck(deck_name: String, a: float, b: float, top: float, posts: float) -> PlatformDeck:
@@ -432,6 +465,10 @@ func _build_terrain() -> void:
 		a.set_move_range(x1 - walk_range, x2 + walk_range)
 	for a in archers:
 		a.ground = ground
+	Chicken.flock(self, 3, x1 + 250.0, x2 - 250.0, ground)
+	for c in get_children():
+		if c is Chicken:
+			move_child(c, archers[0].get_index())
 
 
 func _frame_both(snap := false) -> void:

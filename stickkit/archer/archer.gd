@@ -15,6 +15,8 @@ signal damaged(amount: float, source: Node)
 signal died
 ## A kick connected with `target` (an Archer or a physics body).
 signal kicked(target: Node)
+## The archer started a taunt (down tapped twice).
+signal taunted
 
 enum Controller { HUMAN, AI, NONE }
 
@@ -141,6 +143,13 @@ enum Controller { HUMAN, AI, NONE }
 ## Physics layers a kick can push (loose boxes and the like).
 @export_flags_2d_physics var kick_mask := 1
 
+@export_group("Taunting")
+## Tap down twice quickly (standing still) to taunt: a little dance. You can't
+## move or shoot while it plays.
+@export var can_taunt := true
+@export var taunt_tap_window := 0.3
+@export var taunt_time := 1.0
+
 var figure: StickFigure
 var bow: Bow
 var aim: AimController
@@ -190,6 +199,10 @@ var _kick_t := -1.0
 var _kick_hit_done := false
 var _kick_cool := 0.0
 var _ai_kick_wait := 0.0
+var taunting := false
+var _taunt_id := 0
+var _down_was := false
+var _down_tap_at := -10.0
 
 
 func _ready() -> void:
@@ -394,7 +407,7 @@ func _rest_dir() -> Vector2:
 
 
 func _on_aim_started() -> void:
-	if not active or dead:
+	if not active or dead or taunting:
 		return
 	_aiming = true
 	_draw_time = 0.0
@@ -429,7 +442,7 @@ func _on_aim_changed(direction: Vector2, power: float) -> void:
 func _on_aim_released(direction: Vector2, power: float) -> void:
 	_aiming = false
 	_target_draw = 0.0
-	if not active or dead or _reload_left > 0.0:
+	if not active or dead or taunting or _reload_left > 0.0:
 		return
 	power = effective_power(power)
 	if walk_blend > 0.01:
@@ -618,6 +631,49 @@ func knockback(v: Vector2) -> void:
 	_vx = v.x
 
 
+## Throws the archer through the air at `v` (px/s, already scaled), keeping
+## that speed until landing (a cannon, a seesaw). See also knockback().
+func launch(v: Vector2) -> void:
+	if dead:
+		return
+	climbing = false
+	crouching = false
+	sliding = false
+	airborne = true
+	_knockback = false
+	_vy = v.y
+	_vx = v.x
+
+
+## A short dance (`seconds` long): no moving or shooting meanwhile.
+func taunt(seconds := 1.0) -> void:
+	if dead or climbing or airborne:
+		return
+	_aiming = false
+	_target_draw = 0.0
+	if ai:
+		ai.cancel()
+	taunting = true
+	crouching = false
+	sliding = false
+	walking = false
+	_taunt_id += 1
+	var id := _taunt_id
+	_anim_state = &"taunt"
+	figure.anim.speed_scale = 1.6
+	ik_enabled = false
+	figure.play(&"celebrate", 0.08)
+	taunted.emit()
+	await get_tree().create_timer(seconds, false).timeout
+	if id != _taunt_id or dead or not is_inside_tree():
+		return
+	taunting = false
+	ik_enabled = true
+	_anim_state = &"idle"
+	figure.anim.speed_scale = 1.0
+	figure.play(&"idle", 0.15)
+
+
 ## True while a kick is playing.
 func is_kicking() -> bool:
 	return _kick_t >= 0.0
@@ -626,7 +682,7 @@ func is_kicking() -> bool:
 ## Starts a kick if allowed (not on a ladder, sliding, dead or cooling down).
 ## Returns true if it started.
 func kick() -> bool:
-	if not can_kick or dead or not active or climbing or sliding or _kick_t >= 0.0 or _kick_cool > 0.0:
+	if not can_kick or dead or not active or taunting or climbing or sliding or _kick_t >= 0.0 or _kick_cool > 0.0:
 		return false
 	_kick_t = 0.0
 	_kick_hit_done = false
@@ -732,6 +788,22 @@ func _kick_hit() -> void:
 			continue
 		kicked.emit(c as Node)
 		hit_any = true
+	# Props that want kicking without being bodies (doors, cannons, chickens).
+	for n in get_tree().get_nodes_in_group(&"kick_targets"):
+		if n.has_method(&"kick_rect") and zone.intersects(n.call(&"kick_rect")):
+			n.call(&"kicked", Vector2(facing, -0.6).normalized() * kick_impulse, kick_point(), self)
+			kicked.emit(n)
+			hit_any = true
+	# Arrows stuck in the floor fly back out.
+	for n in get_tree().get_nodes_in_group(&"arrows"):
+		var arr := n as Arrow
+		if arr == null or arr.flying or not (arr.hit_target is StaticBody2D):
+			continue
+		var mid := arr.global_position - Vector2.from_angle(arr.global_rotation) * arr.length * 0.5
+		if zone.grow(10.0 * sc).has_point(mid):
+			arr.damage = 8.0
+			arr.relaunch(Vector2(facing * 900.0, -420.0) * sc, self, hurtbox_rids())
+			hit_any = true
 	if hit_any:
 		for cam in get_tree().get_nodes_in_group(&"shake_camera"):
 			cam.call(&"shake", 0.25)
@@ -784,7 +856,18 @@ func _update_walk(delta: float) -> void:
 		return
 	var x := 0.0
 	var sprint := false
-	var can_control := can_move and active and not dead and control == Controller.HUMAN
+	var can_control := can_move and active and not dead and control == Controller.HUMAN and not taunting
+	if can_control and can_taunt:
+		var down := move.is_crouching()
+		if down and not _down_was:
+			var now := Time.get_ticks_msec() / 1000.0
+			if now - _down_tap_at < taunt_tap_window and not airborne and not walking:
+				_down_tap_at = -10.0
+				taunt(taunt_time)
+				can_control = false
+			else:
+				_down_tap_at = now
+		_down_was = down
 	if can_control:
 		x = move.get_axis()
 		crouching = can_crouch and not airborne and move.is_crouching()

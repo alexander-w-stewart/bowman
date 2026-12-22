@@ -21,6 +21,9 @@ extends Node2D
 @export var wall_size := Vector2(48, 340)
 ## Seconds before your own arrow can hit you (so it can't on release).
 @export var self_hit_delay := 0.25
+## Chance that a bird flying right over an archer comes down to sit on their
+## head (until they jump).
+@export var perch_chance := 0.2
 
 var time_left := 0.0
 var running := false
@@ -44,6 +47,13 @@ func _ready() -> void:
 	%AgainButton.pressed.connect(get_tree().reload_current_scene)
 	%MenuButton.pressed.connect(Game.goto.bind(Game.MAIN_MENU))
 	_setup_players()
+	var extras := Extras.new()
+	extras.name = "Extras"
+	add_child(extras)
+	var live: Array[Archer] = []
+	for p in players:
+		live.append(p.archer)
+	extras.setup(self, live, fx, camera, $Backdrop, true)
 	running = true
 	_update_hud()
 
@@ -112,6 +122,48 @@ func _process(delta: float) -> void:
 		time_left = 0.0
 		_end()
 	_update_hud()
+	_birds_on_heads()
+
+
+## Easter egg: a bird passing right over an archer may land on their head. It
+## stays there until they jump.
+func _birds_on_heads() -> void:
+	for p in players:
+		var a: Archer = p.archer
+		if a.figure.head_bird and (a.airborne or a.dead):
+			a.figure.head_bird = false
+			HitSpark.spawn(fx, a.head_point() + Vector2(0, -30), Color(0.2, 0.2, 0.22), 10)
+			FloatingText.spawn(fx, a.head_point() + Vector2(0, -50), "flap flap", Color(1, 1, 1), 30)
+	var birds: Node = spawner.container if spawner.container else self
+	for n in birds.get_children():
+		var bird := n as Bird
+		if bird == null or bird.dead or bird.has_meta(&"looked"):
+			continue
+		for p in players:
+			var a: Archer = p.archer
+			if a.dead or a.figure.head_bird:
+				continue
+			var head := a.head_point()
+			var dy := head.y - bird.global_position.y
+			if absf(bird.global_position.x - head.x) < 40.0 and dy > 0.0 and dy < 500.0:
+				bird.set_meta(&"looked", true)
+				if randf() < perch_chance:
+					_perch(bird, a)
+				break
+
+
+func _perch(bird: Bird, a: Archer) -> void:
+	bird.set_process(false)
+	bird.hurtbox.set_deferred("collision_layer", 0)
+	var t := bird.create_tween()
+	t.tween_property(bird, "global_position", a.head_point() + Vector2(0, -24), 0.6).set_trans(Tween.TRANS_SINE)
+	await t.finished
+	if not is_instance_valid(bird):
+		return
+	bird.queue_free()
+	if is_instance_valid(a) and not a.dead and not a.airborne:
+		a.figure.head_bird = true
+		FloatingText.spawn(fx, a.head_point() + Vector2(0, -50), "tweet!", Color(1, 1, 1), 32)
 
 
 func _on_bird_spawned(bird: Bird) -> void:

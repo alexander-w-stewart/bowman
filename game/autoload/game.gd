@@ -23,12 +23,14 @@ var duel := {
 ## Duel levels, in the order the lobby offers them.
 const DUEL_LEVELS := ["Hills", "Cabins", "Warehouse", "Building Site", "Pirate Ships",
 	"Treehouse Wars", "Gold Mine", "Castle Siege", "Haunted Library", "Market Day",
-	"Frozen Fort", "Big Top", "Wild West"]
+	"Frozen Fort", "Big Top", "Wild West", "Moon"]
+## The last level (Moon) is secret until found in the lobby.
 const UNSAVED_DUEL_KEYS := ["p1_device", "p2_device"]
 ## General settings, changed on the Settings screen and saved.
 var settings := {
 	"sprint_toggle": false,  # false = hold to sprint, true = press to toggle
 	"crouch_cone": 90.0,  # degrees around straight down where the left stick crouches
+	"moon": false,  # the secret Moon level has been found
 }
 var hunt_best := 0
 ## Hunt players, from the lobby: the device that joined each card
@@ -36,6 +38,9 @@ var hunt_best := 0
 var hunt := {"p1_device": -1, "p2_device": -2}
 ## Which mode the join lobby (duel_setup.tscn) is setting up: &"duel" or &"hunt".
 var lobby_mode := &"duel"
+## Party mode (the Konami code in the lobby): party hats and confetti arrows.
+## For this session only.
+var party := false
 var duel_wins := [0, 0]
 
 
@@ -74,6 +79,11 @@ func _ready() -> void:
 func open_lobby(mode: StringName) -> void:
 	lobby_mode = mode
 	goto(DUEL_SETUP)
+
+
+## How many levels the lobby offers (the Moon only once found).
+func duel_level_count() -> int:
+	return DUEL_LEVELS.size() if settings.moon else DUEL_LEVELS.size() - 1
 
 
 func goto(path: String) -> void:
