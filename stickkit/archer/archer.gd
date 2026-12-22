@@ -64,6 +64,10 @@ enum Controller { HUMAN, AI, NONE }
 ## Optional ground to follow: any node with height_at(global_x) -> global_y,
 ## e.g. Bowman's Ground. Without one the archer walks on a flat line.
 @export var ground: Node
+## Take-off speed of a jump (pixels per second). 0 = no jumping.
+@export var jump_speed := 620.0
+## Gravity on the archer while in the air.
+@export var jump_gravity := 1900.0
 ## Walking speed while the bow is drawn, as a fraction of walk_speed.
 @export_range(0.0, 1.0) var aim_walk_factor := 0.6
 ## While walking, the bow sways up and down by up to this many degrees, and the
@@ -85,6 +89,10 @@ var move: MoveInput
 var move_min_x := -INF
 var move_max_x := INF
 var walking := false
+var airborne := false
+var _vy := 0.0
+var _base_y := NAN
+var _anim_state := &"idle"
 ## 0 = standing still, 1 = walking at full speed (smoothed). Scales the sway.
 var walk_blend := 0.0
 var _sway_time := 0.0
@@ -170,6 +178,7 @@ func hurtbox_rids() -> Array[RID]:
 func play_celebrate() -> void:
 	set_active(false)
 	walking = false
+	_anim_state = &"celebrate"
 	figure.anim.speed_scale = 1.0
 	ik_enabled = false
 	bow.nocked = false
@@ -255,6 +264,7 @@ func _on_damaged(amount: float, source: Node) -> void:
 func _on_died(_source: Node) -> void:
 	dead = true
 	walking = false
+	_anim_state = &"die"
 	figure.anim.speed_scale = 1.0
 	set_active(false)
 	ik_enabled = false
@@ -296,10 +306,16 @@ func set_move_range(min_x: float, max_x: float) -> void:
 
 func _update_walk(delta: float) -> void:
 	var x := 0.0
-	if can_move and active and not dead and control == Controller.HUMAN:
+	var can_control := can_move and active and not dead and control == Controller.HUMAN
+	if can_control:
 		x = move.get_axis()
 		if _aiming:
 			x *= aim_walk_factor
+	if not airborne:
+		_base_y = global_position.y if ground == null else NAN
+		if can_control and jump_speed > 0.0 and move.consume_jump():
+			airborne = true
+			_vy = -jump_speed * _scale()
 	var moving := absf(x) > 0.05
 	if moving:
 		var speed := walk_speed * absf(x) * _scale()
@@ -308,21 +324,39 @@ func _update_walk(delta: float) -> void:
 		var gx := clampf(global_position.x + signf(x) * speed * delta, move_min_x, move_max_x)
 		moving = not is_equal_approx(gx, global_position.x)
 		global_position.x = gx
-		if ground and ground.has_method(&"height_at"):
-			global_position.y = ground.height_at(gx) + 2.0
-		if moving:
-			# Play the walk cycle backwards when backpedalling.
-			figure.anim.speed_scale = (1.0 if signf(x) == float(facing) else -1.0) * maxf(0.5, absf(x))
-	var blend_target := absf(x) if moving else 0.0
+	var floor_y := _floor_y()
+	if airborne:
+		# Exact for constant gravity, so the jump is the same at any frame rate.
+		var g := jump_gravity * _scale()
+		global_position.y += _vy * delta + 0.5 * g * delta * delta
+		_vy += g * delta
+		if _vy > 0.0 and global_position.y >= floor_y:
+			global_position.y = floor_y
+			airborne = false
+			_vy = 0.0
+	elif moving:
+		global_position.y = floor_y
+	if moving and not airborne:
+		# Play the walk cycle backwards when backpedalling.
+		figure.anim.speed_scale = (1.0 if signf(x) == float(facing) else -1.0) * maxf(0.5, absf(x))
+	walking = moving and not airborne
+	# Accuracy: in the air counts as moving flat out.
+	var blend_target := 1.0 if airborne else (absf(x) if moving else 0.0)
 	walk_blend = move_toward(walk_blend, blend_target, delta * (4.0 if blend_target > walk_blend else 2.5))
 	_sway_time += delta * TAU * 1.6
-	if moving != walking:
-		walking = moving
-		if walking:
-			figure.play(&"walk", 0.12)
-		else:
-			figure.anim.speed_scale = 1.0
-			figure.play(&"idle", 0.15)
+	if _anim_state in [&"idle", &"walk", &"jump"]:
+		var want := &"jump" if airborne else (&"walk" if walking else &"idle")
+		if want != _anim_state:
+			_anim_state = want
+			if want != &"walk":
+				figure.anim.speed_scale = 1.0
+			figure.play(want, 0.08 if want == &"jump" else 0.12)
+
+
+func _floor_y() -> float:
+	if ground and ground.has_method(&"height_at"):
+		return ground.height_at(global_position.x) + 2.0
+	return global_position.y if is_nan(_base_y) else _base_y
 
 
 ## Current bow sway from walking, in radians (0 when standing still).
