@@ -12,7 +12,7 @@ signal fired(arrow: Arrow)
 
 @export_group("Ballistics")
 @export var min_speed := 450.0
-@export var max_speed := 1650.0
+@export var max_speed := 2000.0
 @export var gravity := 980.0
 
 @export_group("Look")

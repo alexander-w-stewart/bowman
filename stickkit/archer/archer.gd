@@ -47,6 +47,12 @@ enum Controller { HUMAN, AI, NONE }
 @export var show_trajectory := false
 ## How quickly the arms follow the aim (higher = snappier).
 @export var aim_follow_speed := 18.0
+## Seconds of drawing needed to reach full power; the bow animation pulls back
+## over this time, however fast the player drags.
+@export_range(0.0, 3.0) var full_draw_time := 0.6
+## Power of an instant draw-and-release, as a fraction of the aimed power.
+## Rises to 1.0 over full_draw_time, on the same curve as the bow animation.
+@export_range(0.0, 1.0) var quick_draw_power := 0.3
 
 @export_group("Moving")
 ## A human archer may walk (A/D, left stick) while active and not drawing.
@@ -92,6 +98,7 @@ var _cur_dir := Vector2.RIGHT
 var _target_draw := 0.0
 var _reload_left := 0.0
 var _power := 0.0
+var _draw_time := 0.0
 
 
 func _ready() -> void:
@@ -182,13 +189,32 @@ func _on_aim_started() -> void:
 	if not active or dead:
 		return
 	_aiming = true
+	_draw_time = 0.0
+
+
+## How far the current draw has got, 0..1 (1 after full_draw_time).
+func draw_charge() -> float:
+	if full_draw_time <= 0.0:
+		return 1.0
+	return clampf(_draw_time / full_draw_time, 0.0, 1.0)
+
+
+## How far the bow string has come back, 0..1. Drives both the bow animation
+## and the power, so a half-drawn bow shoots like one.
+func draw_progress() -> float:
+	return smoothstep(0.0, 1.0, draw_charge())
+
+
+## The power a shot would leave with now, for an aimed power: a quick draw is
+## a little weaker.
+func effective_power(power: float) -> float:
+	return power * lerpf(quick_draw_power, 1.0, draw_progress())
 
 
 func _on_aim_changed(direction: Vector2, power: float) -> void:
 	if not _aiming:
 		return
 	_target_dir = direction.normalized()
-	_target_draw = power
 	_power = power
 
 
@@ -197,6 +223,7 @@ func _on_aim_released(direction: Vector2, power: float) -> void:
 	_target_draw = 0.0
 	if not active or dead or _reload_left > 0.0:
 		return
+	power = effective_power(power)
 	if walk_blend > 0.01:
 		# Shooting on the move: leave along the swayed bow, plus a little luck.
 		var off := _sway_angle() + deg_to_rad(randf_range(-walk_spread_deg, walk_spread_deg)) * walk_blend
@@ -243,7 +270,12 @@ func _process(delta: float) -> void:
 		_reload_left -= delta
 		if _reload_left <= 0.0 and not dead:
 			bow.nocked = true
-	if not _aiming:
+	if _aiming:
+		_draw_time += delta
+		# The string comes back over full_draw_time, up to the aimed power.
+		# The bow shows exactly the power the shot would leave with.
+		_target_draw = effective_power(_power)
+	else:
 		_target_dir = _rest_dir()
 	var k := 1.0 - exp(-aim_follow_speed * delta)
 	_cur_dir = Vector2.from_angle(lerp_angle(_cur_dir.angle(), _target_dir.angle(), k))
@@ -251,7 +283,7 @@ func _process(delta: float) -> void:
 	_update_walk(delta)
 	_update_pose()
 	if _aiming and show_trajectory and control == Controller.HUMAN and _power > 0.02:
-		preview.show_path(launch_point(_cur_dir), _cur_dir * bow.speed_for(_power), bow.gravity, Arrow.world_wind)
+		preview.show_path(launch_point(_cur_dir), _cur_dir * bow.speed_for(effective_power(_power)), bow.gravity, Arrow.world_wind)
 	else:
 		preview.clear_path()
 

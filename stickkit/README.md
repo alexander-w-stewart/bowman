@@ -44,7 +44,9 @@ then the bow sways and the shot loses some accuracy.
 Exports: `control` (HUMAN / AI / NONE), `facing`, `body_color`, `team_color`,
 `reload_time`, `arm_reach`, `rest_angle_deg`, `show_trajectory`; Moving group:
 `can_move`, `walk_speed`, `backpedal_factor`, `ground` (any node with `height_at(x)`),
-`aim_walk_factor`, `walk_sway_deg`, `walk_spread_deg`, `walk_power_spread`.
+`aim_walk_factor`, `walk_sway_deg`, `walk_spread_deg`, `walk_power_spread`;
+Shooting group also has `full_draw_time` and `quick_draw_power` (a quick draw is weaker;
+see `draw_charge()`, `effective_power()`).
 API: `set_active(bool)`, `ai_take_shot(target)`, `aim_point()`, `launch_point(dir)`,
 `play_celebrate()`, `set_move_range(min_x, max_x)`. Signals: `fired`, `arrow_finished`, `damaged`, `died`.
 
