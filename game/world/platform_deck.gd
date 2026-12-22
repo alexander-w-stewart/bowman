@@ -41,6 +41,39 @@ func _rebuild() -> void:
 	_shape.position = Vector2(0, thickness * 0.5)
 
 
+## Breaks the deck into falling planks (e.g. a dropped load crashing through).
+func smash() -> void:
+	var parent := get_parent()
+	if parent == null or is_queued_for_deletion():
+		return
+	HitSpark.spawn(parent, global_position, wood_color, 24)
+	var n := maxi(4, int(width / 50.0))
+	for i in n:
+		var piece := CratePlank.new()
+		piece.length = randf_range(40.0, 80.0)
+		piece.thickness = 12.0
+		piece.color = wood_color if i % 2 == 0 else dark_wood_color
+		piece.edge_color = edge_color
+		parent.add_child(piece)
+		piece.global_position = global_position + Vector2(lerpf(-width * 0.45, width * 0.45, (i + 0.5) / n), thickness * 0.5)
+		piece.rotation = randf_range(-0.4, 0.4)
+		piece.velocity = Vector2(randf_range(-200, 200), randf_range(-260, 40))
+		piece.spin = randf_range(-6, 6)
+	# Wake anything resting on the deck (sleeping bodies wouldn't notice it go).
+	var area := RectangleShape2D.new()
+	area.size = Vector2(width + 40.0, 400.0)
+	var q := PhysicsShapeQueryParameters2D.new()
+	q.shape = area
+	q.transform = Transform2D(0.0, global_position + Vector2(0, -190.0))
+	q.collision_mask = 1
+	q.exclude = [get_rid()]
+	for hit in get_world_2d().direct_space_state.intersect_shape(q, 32):
+		var body := hit.collider as RigidBody2D
+		if body and not body.freeze:
+			body.set_deferred(&"sleeping", false)
+	queue_free()
+
+
 func _draw() -> void:
 	var l := -width * 0.5
 	# Posts and cross braces (behind, so a bit darker).

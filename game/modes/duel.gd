@@ -13,6 +13,12 @@ extends Node2D
 ## Distance between the archers on the Warehouse level.
 @export var warehouse_min_distance := 1100.0
 @export var warehouse_max_distance := 1400.0
+## Building site: distance between the towers, height between scaffold
+## decks, and how high the brick pallets hang over the top decks.
+@export var site_min_distance := 1700.0
+@export var site_max_distance := 2000.0
+@export var site_deck_gap := 240.0
+@export var site_pallet_clearance := 230.0
 ## Warehouse walkways: deck height above the floor, how far past each
 ## archer's start they reach toward the middle, and the ladder's gap from the wall.
 @export var platform_height := 280.0
@@ -143,6 +149,8 @@ func _build_level() -> void:
 			_build_cabins()
 		2:
 			_build_warehouse()
+		3:
+			_build_site()
 		_:
 			_build_terrain()
 
@@ -258,6 +266,97 @@ func _build_warehouse() -> void:
 		a.enable_world_collision(16)
 		a.set_move_range(r.x, r.y)
 	_frame_margin = 900.0
+
+
+## Building site: a scaffold tower over each archer (two decks joined by
+## ladders) and a tower crane between them, its jib holding a pallet of
+## bricks over each tower's top deck. Shoot a rope and the pallet drops:
+## it crushes whoever is under it and smashes the deck it lands on.
+func _build_site() -> void:
+	var dist := randf_range(site_min_distance, site_max_distance)
+	var x1 := 300.0
+	var x2 := x1 + dist
+	var floor_y := 980.0
+	ground.surface = PackedVector2Array([Vector2(x1 - 1500.0, floor_y), Vector2(x2 + 1500.0, floor_y)])
+	ground.fill_color = Color(0.62, 0.52, 0.36)  # packed dirt
+	ground.dirt_color = Color(0.48, 0.38, 0.26)
+	var mid := (x1 + x2) * 0.5
+	var crane := TowerCrane.new()
+	crane.name = "Crane"
+	crane.position = Vector2(mid, floor_y)
+	crane.mast_height = site_deck_gap * 2.0 + 400.0
+	add_child(crane)
+	move_child(crane, ground.get_index())
+	var d1 := floor_y - site_deck_gap
+	var d2 := floor_y - site_deck_gap * 2.0
+	for side: float in [-1.0, 1.0]:
+		var x := x1 if side < 0 else x2
+		var tag := "L" if side < 0 else "R"
+		var outer := x + side * 200.0
+		var inner := x - side * 220.0
+		# Lower deck, ladder up from the ground at its outer end.
+		_add_deck("Deck1" + tag, outer, inner, d1, site_deck_gap)
+		_add_ladder("Ladder1" + tag, outer + side * 24.0, floor_y, site_deck_gap)
+		# Top deck, shorter, ladder up from the lower deck at its inner end.
+		var top_inner := inner + side * 90.0
+		_add_deck("Deck2" + tag, outer, top_inner, d2, site_deck_gap)
+		_add_ladder("Ladder2" + tag, top_inner - side * 24.0, d1, site_deck_gap)
+		# Boxes: cover on the ground in front, on the lower deck's front and on top.
+		_add_crate(Vector2(inner - side * 170.0, floor_y), 64.0)
+		_add_crate(Vector2(inner - side * 170.0, floor_y - 64.0), 48.0)
+		_add_crate(Vector2(inner + side * 30.0, d1), 48.0)
+		_add_crate(Vector2(inner + side * 30.0, d1 - 48.0), 48.0)
+		_add_crate(Vector2(outer - side * 30.0, d2), 48.0)
+		# The pallet hanging over the top deck.
+		var px := lerpf(outer, top_inner, 0.4)
+		crane.jib_left = maxf(crane.jib_left, mid - px + 80.0)
+		crane.jib_right = maxf(crane.jib_right, px - mid + 80.0)
+		var pallet := BrickPallet.new()
+		pallet.name = "Pallet" + tag
+		pallet.position = Vector2(px, d2 - site_pallet_clearance - pallet.size.y * 0.5)
+		add_child(pallet)
+		move_child(pallet, archers[0].get_index())
+		var rope := CraneRope.new()
+		rope.name = "Rope" + tag
+		rope.position = Vector2(px, crane.jib_bottom())
+		rope.length = pallet.position.y - pallet.size.y * 0.5 - rope.position.y
+		add_child(rope)
+		move_child(rope, pallet.get_index())
+		rope.load_path = rope.get_path_to(pallet)
+		rope.cut.connect(func(_r: CraneRope) -> void: camera.shake(0.25))
+	# A few loose boxes between the towers.
+	for i in 3:
+		_add_crate(Vector2(lerpf(x1 + 380.0, x2 - 380.0, (i + 0.5) / 3.0) + randf_range(-60.0, 60.0), floor_y), [48.0, 64.0, 80.0].pick_random())
+	# Archers start just in front of their tower; step back under it for cover.
+	for i in 2:
+		var a := archers[i]
+		a.position = Vector2(x1 + 290.0 if i == 0 else x2 - 290.0, floor_y + 2.0)
+		a.ground = ground
+		a.enable_world_collision(16)
+	archers[0].set_move_range(x1 - 300.0, mid - 60.0)
+	archers[1].set_move_range(mid + 60.0, x2 + 300.0)
+	_frame_margin = 1500.0
+
+
+func _add_deck(deck_name: String, a: float, b: float, top: float, posts: float) -> PlatformDeck:
+	var deck := PlatformDeck.new()
+	deck.name = deck_name
+	deck.width = absf(b - a)
+	deck.post_length = posts
+	deck.position = Vector2((a + b) * 0.5, top)
+	add_child(deck)
+	move_child(deck, archers[0].get_index())
+	return deck
+
+
+func _add_ladder(ladder_name: String, x: float, bottom: float, height: float) -> Ladder:
+	var ladder := Ladder.new()
+	ladder.name = ladder_name
+	ladder.height = height
+	ladder.position = Vector2(x, bottom)
+	add_child(ladder)
+	move_child(ladder, archers[0].get_index())
+	return ladder
 
 
 ## Adds a box standing on `bottom` (its bottom middle).
