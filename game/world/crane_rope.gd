@@ -7,6 +7,15 @@ extends StaticBody2D
 
 signal cut(rope: CraneRope)
 
+enum Look { ROPE, CHAIN, BALLOON, BRANCH }
+
+## ROPE with a hook block on a jib; CHAIN from a ceiling; BALLOON floating
+## above the load (origin = the balloon, popped when shot); BRANCH: a rope
+## tied to a tree branch.
+@export var look := Look.ROPE:
+	set(v):
+		look = v
+		queue_redraw()
 @export var length := 110.0:
 	set(v):
 		length = v
@@ -63,6 +72,29 @@ func snap(point := Vector2.INF) -> void:
 
 
 func _draw() -> void:
+	if look == Look.CHAIN:
+		var n := int(length / 14.0) if not is_cut else 2
+		for i in n:
+			var c := Vector2(0, i * 14.0 + 7.0)
+			if i % 2 == 0:
+				draw_rect(Rect2(c - Vector2(5, 8), Vector2(10, 16)), Color(0.35, 0.35, 0.38), false, 3.0)
+			else:
+				draw_line(c - Vector2(0, 8), c + Vector2(0, 8), Color(0.35, 0.35, 0.38), 3.0)
+		return
+	if look == Look.BALLOON:
+		if is_cut:
+			return
+		draw_line(Vector2(0, 30), Vector2(0, length), Color(0.3, 0.3, 0.3), 2.0)
+		var col: Color = [Color(0.9, 0.25, 0.25), Color(0.25, 0.5, 0.9), Color(0.95, 0.8, 0.2)][get_instance_id() % 3]
+		draw_set_transform(Vector2(0, 0), 0.0, Vector2(0.85, 1.0))
+		draw_circle(Vector2.ZERO, 30.0, col)
+		draw_circle(Vector2.ZERO, 30.0, Color(0.08, 0.08, 0.1), false, 3.0)
+		draw_circle(Vector2(-10, -10), 7.0, Color(1, 1, 1, 0.5))
+		draw_set_transform(Vector2.ZERO)
+		return
+	if look == Look.BRANCH:
+		draw_line(Vector2.ZERO, Vector2(0, 8 if is_cut else length), rope_color, 4.0)
+		return
 	if is_cut:
 		# A frayed stub left on the hook.
 		draw_line(Vector2.ZERO, Vector2(0, 22), rope_color, 5.0)

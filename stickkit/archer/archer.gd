@@ -114,6 +114,14 @@ enum Controller { HUMAN, AI, NONE }
 @export var climb_speed := 220.0
 ## How far beside a ladder (px, global) you can still grab it.
 @export var ladder_grab_margin := 24.0
+## Floors (with world collision) can change how the archer moves, by meta on
+## the collider: "slippery" (bool: ice, walk speed changes slowly, at
+## ice_accel px/s^2), "bounce" (float: a trampoline, launches the archer up at
+## that speed). A collider with carry_velocity() -> Vector2 (a moving platform,
+## a rocking ship) carries the archer standing on it.
+@export var ice_accel := 320.0
+## How fast a knockback's sideways speed dies away in the air (px/s^2).
+@export var knockback_drag := 500.0
 
 var figure: StickFigure
 var bow: Bow
@@ -140,6 +148,12 @@ var walk_blend := 0.0
 var _sway_time := 0.0
 var climbing := false
 var _ladder := Rect2()
+var _ladder_node: Node
+## The collider under the archer's feet (world collision only), or null.
+var floor_body: Object
+## Horizontal speed (px/s) on slippery floors and during knockback.
+var _vx := 0.0
+var _knockback := false
 var _body: AnimatableBody2D
 var _body_shape: CollisionShape2D
 
@@ -156,6 +170,7 @@ var _draw_time := 0.0
 
 
 func _ready() -> void:
+	add_to_group(&"archers")
 	figure = $StickFigure
 	bow = $Bow
 	aim = $AimController
@@ -243,8 +258,13 @@ func _blocked_at(feet: Vector2) -> bool:
 	return not get_world_2d().direct_space_state.intersect_shape(q, 1).is_empty()
 
 
+var _surface_hit: Object
+
+
 ## Highest solid surface under the archer's feet (global y), or INF.
+## Also remembers its collider in _surface_hit.
 func _surface_below(feet: Vector2) -> float:
+	_surface_hit = null
 	var sc := _scale()
 	var space := get_world_2d().direct_space_state
 	var best := INF
@@ -252,8 +272,9 @@ func _surface_below(feet: Vector2) -> float:
 		var x: float = feet.x + dx * body_width * sc
 		var q := PhysicsRayQueryParameters2D.create(Vector2(x, feet.y - step_height * sc - 2.0), Vector2(x, feet.y + 4000.0), world_mask, _world_excludes())
 		var hit := space.intersect_ray(q)
-		if not hit.is_empty():
-			best = minf(best, (hit.position as Vector2).y)
+		if not hit.is_empty() and (hit.position as Vector2).y < best:
+			best = (hit.position as Vector2).y
+			_surface_hit = hit.collider
 	return best
 
 
@@ -461,7 +482,8 @@ func set_move_range(min_x: float, max_x: float) -> void:
 	move_max_x = max_x
 
 
-## Ladder under the archer's feet (global rect), or an empty Rect2.
+## Ladder under the archer's feet (global rect), or an empty Rect2. Sets
+## _ladder_node to the ladder found.
 func _ladder_at(feet: Vector2) -> Rect2:
 	for n in get_tree().get_nodes_in_group(&"ladders"):
 		if not n.has_method(&"ladder_rect"):
@@ -469,6 +491,7 @@ func _ladder_at(feet: Vector2) -> Rect2:
 		var r: Rect2 = n.call(&"ladder_rect")
 		if feet.x >= r.position.x - ladder_grab_margin and feet.x <= r.end.x + ladder_grab_margin \
 				and feet.y >= r.position.y - 8.0 and feet.y <= r.end.y + 8.0:
+			_ladder_node = n
 			return r
 	return Rect2()
 
@@ -490,6 +513,8 @@ func _update_climb(delta: float, can_control: bool) -> bool:
 			_ladder = r
 			airborne = false
 			_vy = 0.0
+			_vx = 0.0
+			_knockback = false
 			crouching = false
 		else:
 			return false
@@ -502,6 +527,17 @@ func _update_climb(delta: float, can_control: bool) -> bool:
 		airborne = true
 		_vy = -jump_speed * 0.5 * _scale()
 		return false
+	if is_instance_valid(_ladder_node):
+		_ladder = _ladder_node.call(&"ladder_rect")  # it may move (a ship, a rolling ladder)
+	# Rolling ladders: left/right pushes the ladder along its rail.
+	var hx := move.get_axis()
+	if absf(hx) > 0.3 and is_instance_valid(_ladder_node) and _ladder_node.has_method(&"slide") \
+			and _ladder_node.call(&"can_slide"):
+		var before: float = (_ladder_node as Node2D).global_position.x
+		_ladder_node.call(&"slide", signf(hx) * float(_ladder_node.get(&"roll_speed")) * delta)
+		var moved: float = (_ladder_node as Node2D).global_position.x - before
+		global_position.x += moved
+		_ladder = _ladder_node.call(&"ladder_rect")
 	var center := _ladder.get_center().x
 	global_position.x = move_toward(global_position.x, center, 400.0 * delta)
 	global_position.y += v * climb_speed * _scale() * delta
@@ -545,6 +581,27 @@ func _step_off_ladder() -> void:
 			return
 
 
+## Throws the archer: an explosion, a wave. `v` in px/s (scaled already).
+func knockback(v: Vector2) -> void:
+	if dead:
+		return
+	climbing = false
+	crouching = false
+	sliding = false
+	airborne = true
+	_knockback = true
+	_vy = minf(v.y, -200.0)
+	_vx = v.x
+
+
+func _floor_meta(key: StringName, default: Variant) -> Variant:
+	if floor_body == null or not is_instance_valid(floor_body):
+		return default
+	if floor_body.has_meta(key):
+		return floor_body.get_meta(key)
+	return default
+
+
 func _update_walk(delta: float) -> void:
 	var can_climb_now := can_move and active and not dead and control == Controller.HUMAN
 	if _update_climb(delta, can_climb_now):
@@ -578,6 +635,11 @@ func _update_walk(delta: float) -> void:
 			crouching = false
 			sliding = false
 			_vy = -jump_speed * _scale()
+			# Leap off a moving platform with its speed.
+			if floor_body and is_instance_valid(floor_body) and floor_body.has_method(&"carry_velocity"):
+				var cv: Vector2 = floor_body.call(&"carry_velocity", global_position)
+				_vx = cv.x
+				_vy += minf(cv.y, 0.0)
 	var moving := absf(x) > 0.05
 	if sliding:
 		var gx := clampf(global_position.x + _slide_dir * _slide_speed * _scale() * delta, move_min_x, move_max_x)
@@ -586,6 +648,19 @@ func _update_walk(delta: float) -> void:
 		if not moving or _slide_speed <= walk_speed * crouch_walk_factor:
 			sliding = false
 		x = _slide_dir  # for accuracy: a slide counts as moving flat out
+	elif _knockback or (not airborne and _floor_meta(&"slippery", false)) or (airborne and absf(_vx) > 1.0):
+		# Momentum: knocked back, on ice, or jumping off ice.
+		var want := 0.0
+		if moving:
+			want = signf(x) * walk_speed * absf(x) * _scale() * (backpedal_factor if signf(x) != float(facing) else 1.0) * (sprint_factor if sprint else 1.0)
+		if _knockback:
+			_vx = move_toward(_vx, 0.0, knockback_drag * _scale() * delta)
+		elif not airborne:
+			_vx = move_toward(_vx, want, ice_accel * _scale() * delta)
+		var gx := clampf(global_position.x + _vx * delta, move_min_x, move_max_x)
+		if not _move_x(gx):
+			_vx = 0.0
+		moving = moving or absf(_vx) > 20.0
 	elif moving:
 		var speed := walk_speed * absf(x) * _scale()
 		if signf(x) != float(facing):
@@ -595,6 +670,13 @@ func _update_walk(delta: float) -> void:
 		var gx := clampf(global_position.x + signf(x) * speed * delta, move_min_x, move_max_x)
 		moving = _move_x(gx)
 	var floor_y := _floor_y()
+	floor_body = _surface_hit if collide_with_world else null
+	if not airborne and floor_body and is_instance_valid(floor_body) and floor_body.has_method(&"carry_velocity"):
+		# Ride a moving platform.
+		var cv: Vector2 = floor_body.call(&"carry_velocity", global_position)
+		if collide_with_world:
+			_move_x(global_position.x + cv.x * delta)
+		floor_y = _floor_y()
 	if collide_with_world and not airborne and floor_y > global_position.y + 6.0 * _scale():
 		# Walked off a box, or the box under us went away: fall.
 		airborne = true
@@ -614,7 +696,21 @@ func _update_walk(delta: float) -> void:
 			global_position.y = floor_y
 			airborne = false
 			_vy = 0.0
-	elif moving or collide_with_world:
+			_knockback = false
+			floor_body = _surface_hit if collide_with_world else null
+			if not _floor_meta(&"slippery", false):
+				_vx = 0.0
+	var bounce: float = _floor_meta(&"bounce", 0.0) if not airborne else 0.0
+	# Holding down soaks up the bounce, so you can stand on it.
+	if bounce > 0.0 and not (can_control and move.is_crouching()):
+		# A trampoline: up we go.
+		airborne = true
+		crouching = false
+		sliding = false
+		_vy = -bounce * _scale()
+		if floor_body.has_method(&"bounced"):
+			floor_body.call(&"bounced", self)
+	elif not airborne and (moving or collide_with_world):
 		global_position.y = floor_y
 	if moving and not airborne and not sliding:
 		# Play the walk cycle backwards when backpedalling.

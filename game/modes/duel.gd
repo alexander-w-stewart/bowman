@@ -34,7 +34,22 @@ extends Node2D
 ## Extra random pause (seconds) the computer waits between shots.
 @export var ai_pause := Vector2(0.3, 1.2)
 
+## Levels 4 and up: each a DuelLevel script that builds itself.
+const LEVEL_SCRIPTS := [
+	"res://game/levels/pirate_ships.gd",
+	"res://game/levels/treehouse_wars.gd",
+	"res://game/levels/gold_mine.gd",
+	"res://game/levels/castle_siege.gd",
+	"res://game/levels/haunted_library.gd",
+	"res://game/levels/market_day.gd",
+	"res://game/levels/frozen_fort.gd",
+	"res://game/levels/big_top.gd",
+	"res://game/levels/wild_west.gd",
+]
+
 var game_over := false
+## The level's builder (levels 4+), or null.
+var level: DuelLevel
 var started := false
 var archers: Array[Archer] = []
 var names := ["Player 1", "Player 2"]
@@ -42,6 +57,9 @@ var _wind_left := 0.0
 ## Extra width the camera keeps around the two archers (more on levels with
 ## buildings, so both are in view).
 var _frame_margin := 700.0
+## If set, the camera always keeps this y (the floor) in view, zooming out
+## when an archer is high up.
+var _frame_bottom := NAN
 ## Indoors there is no wind.
 var _indoors := false
 
@@ -110,6 +128,8 @@ func _apply_inputs() -> void:
 func _process(delta: float) -> void:
 	if not started or game_over:
 		return
+	if level:
+		level.process(delta)
 	_frame_both()
 	if Game.duel.wind and not _indoors:
 		_wind_left -= delta
@@ -151,6 +171,11 @@ func _build_level() -> void:
 			_build_warehouse()
 		3:
 			_build_site()
+		var n when n >= 4 and n - 4 < LEVEL_SCRIPTS.size():
+			level = load(LEVEL_SCRIPTS[n - 4]).new()
+			level.d = self
+			_frame_bottom = DuelLevel.FLOOR_Y + 40.0
+			level.build()
 		_:
 			_build_terrain()
 
@@ -404,7 +429,13 @@ func _frame_both(snap := false) -> void:
 	var b := archers[1].global_position
 	var span := absf(b.x - a.x) + _frame_margin
 	var z := clampf(1920.0 / span, 0.45, 1.0)
-	camera.focus_on(Vector2((a.x + b.x) * 0.5, minf(a.y, b.y) - 1080.0 * 0.5 / z + 260.0 / z), Vector2(z, z))
+	var top := minf(a.y, b.y)
+	var fy := top - 1080.0 * 0.5 / z + 260.0 / z
+	if not is_nan(_frame_bottom) and top + 260.0 / z < _frame_bottom:
+		# Keep the floor in view too: fit from above the highest archer down to it.
+		z = clampf(minf(z, 1080.0 / (_frame_bottom - top + 520.0)), 0.4, 1.0)
+		fy = _frame_bottom - 540.0 / z
+	camera.focus_on(Vector2((a.x + b.x) * 0.5, fy), Vector2(z, z))
 	if snap:
 		camera.snap()
 

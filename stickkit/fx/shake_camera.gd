@@ -19,6 +19,7 @@ var _t := 0.0
 
 
 func _ready() -> void:
+	add_to_group(&"shake_camera")
 	focus_point = global_position
 	focus_zoom = zoom
 	_noise.frequency = 2.0

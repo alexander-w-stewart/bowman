@@ -21,7 +21,9 @@ var duel := {
 	"p2_device": -2,
 }
 ## Duel levels, in the order the lobby offers them.
-const DUEL_LEVELS := ["Hills", "Cabins", "Warehouse", "Building Site"]
+const DUEL_LEVELS := ["Hills", "Cabins", "Warehouse", "Building Site", "Pirate Ships",
+	"Treehouse Wars", "Gold Mine", "Castle Siege", "Haunted Library", "Market Day",
+	"Frozen Fort", "Big Top", "Wild West"]
 const UNSAVED_DUEL_KEYS := ["p1_device", "p2_device"]
 ## General settings, changed on the Settings screen and saved.
 var settings := {
@@ -51,13 +53,18 @@ func _ready() -> void:
 		duel.level = 2
 	if "--site" in args:
 		duel.level = 3
+	# --level=N picks any level by its index in DUEL_LEVELS.
+	for arg in args:
+		if arg.begins_with("--level="):
+			duel.level = clampi(int(arg.trim_prefix("--level=")), 0, DUEL_LEVELS.size() - 1)
 	if "--duel-ai" in args:
 		duel.p1_ai = true
 		duel.p2_ai = true
 		goto.call_deferred(DUEL)
 	elif "--hunt" in args:
 		goto.call_deferred(HUNT)
-	elif "--cabins" in args or "--warehouse" in args or "--site" in args:
+	elif "--cabins" in args or "--warehouse" in args or "--site" in args \
+			or Array(args).any(func(a: String) -> bool: return a.begins_with("--level=")):
 		goto.call_deferred(DUEL)
 	elif "--duel" in args:
 		goto.call_deferred(DUEL)
