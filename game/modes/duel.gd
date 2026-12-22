@@ -1,24 +1,32 @@
 extends Node2D
-## Duel: two archers take turns. Each turn may bring new wind. First to 0 HP loses.
-## Either archer can be a human (hot-seat, same mouse/pad) or the computer.
+## Duel: two archers fight in real time. Both walk, jump and shoot whenever
+## their bow is loaded; the wind shifts every few seconds. First to 0 HP loses.
+## Each archer is a human or the computer. With two humans, each uses their
+## own device (keyboard & mouse, controller 1 or controller 2), chosen on the
+## setup screen.
 
 @export var min_distance := 1300.0
 @export var max_distance := 2000.0
 ## How far each archer may walk from their starting spot.
-@export var walk_range := 220.0
+@export var walk_range := 300.0
 @export var max_wind := 160.0
-## Pause after an arrow lands before the next turn.
-@export var turn_delay := 1.0
+## Seconds between wind changes.
+@export var wind_interval := 8.0
+## Seconds after a shot before an archer can shoot again.
+@export var duel_reload_time := 1.0
+## Extra random pause (seconds) the computer waits between shots.
+@export var ai_pause := Vector2(0.3, 1.2)
 
-var current := 0
 var game_over := false
+var started := false
 var archers: Array[Archer] = []
 var names := ["Player 1", "Player 2"]
+var _wind_left := 0.0
 
 @onready var ground: Ground = $Ground
 @onready var camera: ShakeCamera = $Camera
 @onready var fx: Node2D = $FX
-@onready var turn_label: Label = %TurnLabel
+@onready var banner: Label = %TurnLabel
 @onready var wind_indicator: WindIndicator = %WindIndicator
 @onready var hp_bars: Array[ProgressBar] = [%P1Health, %P2Health]
 @onready var end_panel: Control = %EndPanel
@@ -34,20 +42,81 @@ func _ready() -> void:
 		var a := archers[i]
 		a.control = Archer.Controller.AI if ai_flags[i] else Archer.Controller.HUMAN
 		a.ai.set_difficulty(Game.duel.ai_level)
+		a.reload_time = duel_reload_time
 		a.set_active(false)
-		a.fired.connect(_on_fired)
 		a.arrow_finished.connect(_on_arrow_finished)
 		a.damaged.connect(_on_damaged.bind(i))
 		a.died.connect(_on_died.bind(i))
 		a.health.changed.connect(func(hp: float, mx: float) -> void: hp_bars[i].value = hp / mx * 100.0)
 		names[i] = ("Computer %d" % (i + 1)) if ai_flags[i] else ("Player %d" % (i + 1))
-	%P1Name.text = names[0]
-	%P2Name.text = names[1]
+	_apply_inputs()
+	Input.joy_connection_changed.connect(func(_d: int, _c: bool) -> void: _apply_inputs())
 	_build_terrain()
-	current = randi() % 2
+	_change_wind()
 	_frame_both(true)
-	await get_tree().create_timer(0.6, false).timeout
-	_start_turn()
+	banner.text = "Ready..."
+	await get_tree().create_timer(1.0, false).timeout
+	banner.text = "Fight!"
+	started = true
+	for i in 2:
+		archers[i].set_active(true)
+		if archers[i].control == Archer.Controller.AI:
+			_ai_loop(i)
+	await get_tree().create_timer(1.2, false).timeout
+	if not game_over:
+		banner.text = ""
+
+
+## Gives each human archer their device. One human uses every device; two
+## humans each use the device they joined the lobby with.
+func _apply_inputs() -> void:
+	var humans := archers.filter(func(a: Archer) -> bool: return a.control == Archer.Controller.HUMAN)
+	for i in 2:
+		var a := archers[i]
+		var label: Label = %P1Name if i == 0 else %P2Name
+		label.text = names[i]
+		if a.control != Archer.Controller.HUMAN:
+			continue
+		var dev: int = Game.duel["p%d_device" % (i + 1)]
+		if humans.size() == 1 or dev == -2:
+			a.set_input_devices(true, -1)
+			continue
+		a.set_input_devices(dev == -1, dev if dev >= 0 else -2)
+		label.text = "%s  ·  %s" % [names[i], preload("res://game/ui/duel_setup.gd").device_name(dev)]
+
+
+func _process(delta: float) -> void:
+	if not started or game_over:
+		return
+	_frame_both()
+	if Game.duel.wind:
+		_wind_left -= delta
+		if _wind_left <= 0.0:
+			_change_wind()
+
+
+func _change_wind() -> void:
+	_wind_left = wind_interval
+	var wind := randf_range(-max_wind, max_wind) if Game.duel.wind else 0.0
+	Arrow.world_wind = Vector2(wind, 0)
+	wind_indicator.wind = wind
+	wind_indicator.max_wind = max_wind
+
+
+## The computer shoots at the other archer whenever its bow is loaded.
+func _ai_loop(i: int) -> void:
+	var a := archers[i]
+	await get_tree().create_timer(randf_range(ai_pause.x, ai_pause.y), false).timeout
+	while is_instance_valid(a) and not game_over and not a.dead:
+		if a.can_shoot() and not a.ai.is_busy():
+			a.ai_take_shot(archers[1 - i].aim_point())
+			while is_instance_valid(a) and a.ai.is_busy():
+				await get_tree().process_frame
+			if not is_instance_valid(a):
+				return
+			await get_tree().create_timer(randf_range(ai_pause.x, ai_pause.y), false).timeout
+		else:
+			await get_tree().create_timer(0.1, false).timeout
 
 
 func _build_terrain() -> void:
@@ -89,36 +158,9 @@ func _frame_both(snap := false) -> void:
 		camera.snap()
 
 
-func _start_turn() -> void:
-	if game_over:
-		return
-	var wind := randf_range(-max_wind, max_wind) if Game.duel.wind else 0.0
-	Arrow.world_wind = Vector2(wind, 0)
-	wind_indicator.wind = wind
-	wind_indicator.max_wind = max_wind
-	var shooter := archers[current]
-	turn_label.text = "%s's turn" % names[current]
-	turn_label.add_theme_color_override("font_color", shooter.team_color)
-	_frame_both()
-	for i in 2:
-		archers[i].set_active(i == current)
-	if shooter.control == Archer.Controller.AI:
-		shooter.ai_take_shot(archers[1 - current].aim_point())
-
-
-func _on_fired(arrow: Arrow) -> void:
-	archers[current].set_active(false)
-	camera.follow = arrow
-
-
 func _on_arrow_finished(arrow: Arrow) -> void:
 	if is_instance_valid(arrow) and arrow.hit_target is StaticBody2D:
 		HitSpark.spawn(fx, arrow.global_position, Color(0.45, 0.33, 0.2), 10)
-	await get_tree().create_timer(turn_delay, false).timeout
-	if game_over:
-		return
-	current = 1 - current
-	_start_turn()
 
 
 func _on_damaged(amount: float, source: Node, index: int) -> void:
@@ -138,6 +180,7 @@ func _on_died(index: int) -> void:
 	print("Duel over: %s wins" % names[1 - index])
 	for a in archers:
 		a.set_active(false)
+	banner.text = ""
 	await get_tree().create_timer(1.3, false).timeout
 	archers[winner].play_celebrate()
 	camera.focus_on(archers[winner].global_position + Vector2(0, -200), Vector2(1, 1))

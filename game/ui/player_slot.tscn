@@ -1,0 +1,43 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://game/ui/player_slot.gd" id="1_slot"]
+[ext_resource type="PackedScene" path="res://stickkit/rig/stick_figure.tscn" id="2_fig"]
+
+[node name="PlayerSlot" type="PanelContainer"]
+custom_minimum_size = Vector2(560, 470)
+script = ExtResource("1_slot")
+
+[node name="VBox" type="VBoxContainer" parent="."]
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="Title" type="Label" parent="VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 48
+text = "Player 1"
+horizontal_alignment = 1
+
+[node name="Stage" type="Control" parent="VBox"]
+custom_minimum_size = Vector2(0, 240)
+layout_mode = 2
+
+[node name="Figure" parent="VBox/Stage" instance=ExtResource("2_fig")]
+unique_name_in_owner = true
+position = Vector2(270, 232)
+scale = Vector2(1.5, 1.5)
+
+[node name="State" type="Label" parent="VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_font_sizes/font_size = 36
+text = "Press Enter or (A) to join"
+horizontal_alignment = 1
+
+[node name="Hint" type="Label" parent="VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(0.35, 0.35, 0.4, 1)
+theme_override_font_sizes/font_size = 24
+text = "Computer plays if nobody joins"
+horizontal_alignment = 1

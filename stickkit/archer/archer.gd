@@ -151,6 +151,24 @@ func set_active(value: bool) -> void:
 	_sync_control()
 
 
+## Which devices control this (human) archer, for local multiplayer:
+## keyboard & mouse on or off, and a joypad device id (-1 = any connected
+## joypad, -2 = none). Covers aiming, walking and jumping.
+func set_input_devices(keyboard_mouse: bool, joypad: int) -> void:
+	aim.use_mouse = keyboard_mouse
+	move.use_keyboard = keyboard_mouse
+	move.use_arrow_keys = keyboard_mouse
+	aim.use_joypad = joypad != -2
+	move.use_joypad = joypad != -2
+	aim.joypad_device = maxi(joypad, -1)
+	move.joypad_device = maxi(joypad, -1)
+
+
+## True when the bow is loaded and the archer may shoot.
+func can_shoot() -> bool:
+	return active and not dead and _reload_left <= 0.0
+
+
 ## Asks the AI to shoot at a global position (only if control is AI).
 func ai_take_shot(target: Vector2) -> void:
 	if control != Controller.AI or dead:

@@ -48,7 +48,8 @@ Exports: `control` (HUMAN / AI / NONE), `facing`, `body_color`, `team_color`,
 Shooting group also has `full_draw_time` and `quick_draw_power` (a quick draw is weaker;
 see `draw_charge()`, `effective_power()`).
 API: `set_active(bool)`, `ai_take_shot(target)`, `aim_point()`, `launch_point(dir)`,
-`play_celebrate()`, `set_move_range(min_x, max_x)`. Signals: `fired`, `arrow_finished`, `damaged`, `died`.
+`play_celebrate()`, `set_move_range(min_x, max_x)`, `can_shoot()`,
+`set_input_devices(keyboard_mouse, joypad)` (local multiplayer: joypad id, -1 any, -2 none). Signals: `fired`, `arrow_finished`, `damaged`, `died`.
 
 ## AI: `ai/ai_shooter.gd` / `AIShooter`
 Emits the same signals as `AimController`. `take_shot()` searches angles and powers

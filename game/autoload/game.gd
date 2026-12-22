@@ -13,7 +13,12 @@ var duel := {
 	"p2_ai": true,
 	"ai_level": 1,  # 0 easy, 1 normal, 2 hard
 	"wind": true,
+	# Device that joined each side in the lobby: -1 keyboard & mouse,
+	# 0+ joypad device id, -2 nobody (computer). Not saved.
+	"p1_device": -1,
+	"p2_device": -2,
 }
+const UNSAVED_DUEL_KEYS := ["p1_device", "p2_device"]
 var hunt_best := 0
 var duel_wins := [0, 0]
 
@@ -53,14 +58,16 @@ func _load() -> void:
 	if cfg.load(SAVE_PATH) == OK:
 		hunt_best = cfg.get_value("hunt", "best", 0)
 		for k in duel.keys():
-			duel[k] = cfg.get_value("duel", k, duel[k])
+			if k not in UNSAVED_DUEL_KEYS:
+				duel[k] = cfg.get_value("duel", k, duel[k])
 
 
 func _save() -> void:
 	var cfg := ConfigFile.new()
 	cfg.set_value("hunt", "best", hunt_best)
 	for k in duel.keys():
-		cfg.set_value("duel", k, duel[k])
+		if k not in UNSAVED_DUEL_KEYS:
+			cfg.set_value("duel", k, duel[k])
 	cfg.save(SAVE_PATH)
 
 

@@ -2,7 +2,7 @@
 
 A stick-figure archery game made with Godot 4.7. Two modes:
 - **Hunt**: shoot birds against the clock.
-- **Duel**: take turns shooting another archer, either hot-seat or against the computer.
+- **Duel**: a real-time shoot-out against another archer: two local players at once (each joins the lobby by pressing Enter on the keyboard or A on a controller) or against the computer.
 
 The stick-figure pieces live in [`stickkit/`](stickkit/README.md) and are built to be reused in other games. See [docs/game-design.md](docs/game-design.md) for the design.
 

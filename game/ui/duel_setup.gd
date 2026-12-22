@@ -1,30 +1,178 @@
 extends Control
+## Duel lobby: two player cards side by side. Any device joins by pressing
+## Enter (keyboard & mouse) or A (a controller) and takes the first free card;
+## pressing it again starts the match. Esc / B leaves (or goes back to the
+## menu if that device has not joined). Up/down picks an option, left/right
+## changes it. A card nobody joined is played by the computer.
 
-@onready var p1: OptionButton = %P1Option
-@onready var p2: OptionButton = %P2Option
-@onready var level: OptionButton = %LevelOption
-@onready var wind: CheckButton = %WindCheck
+const SKILLS := ["Easy", "Normal", "Hard"]
+
+var _option := 0  # 0 = computer skill, 1 = wind
+var _stick_dir := {}  # joypad device -> last left-stick direction (for edges)
+
+@onready var slots: Array[PlayerSlot] = [%P1Slot, %P2Slot]
+@onready var skill_button: Button = %SkillButton
+@onready var wind_button: Button = %WindButton
+@onready var footer: Label = %Footer
 
 
 func _ready() -> void:
-	p1.selected = 1 if Game.duel.p1_ai else 0
-	p2.selected = 1 if Game.duel.p2_ai else 0
-	level.selected = Game.duel.ai_level
-	wind.button_pressed = Game.duel.wind
+	skill_button.pressed.connect(func() -> void: _select(0); _change(1))
+	wind_button.pressed.connect(func() -> void: _select(1); _change(1))
 	%StartButton.pressed.connect(_start)
 	%BackButton.pressed.connect(Game.goto.bind(Game.MAIN_MENU))
-	%StartButton.grab_focus()
+	Input.joy_connection_changed.connect(_on_joy_changed)
+	_refresh()
+
+
+func _input(event: InputEvent) -> void:
+	# Grab the viewport first: starting the match leaves the tree.
+	var vp := get_viewport()
+	if event is InputEventKey and event.pressed and not event.echo:
+		match (event as InputEventKey).physical_keycode:
+			KEY_ENTER, KEY_KP_ENTER:
+				_accept(PlayerSlot.KEYBOARD)
+			KEY_ESCAPE, KEY_BACKSPACE:
+				_back(PlayerSlot.KEYBOARD)
+			KEY_UP, KEY_W:
+				_select(_option - 1)
+			KEY_DOWN, KEY_S:
+				_select(_option + 1)
+			KEY_LEFT, KEY_A:
+				_change(-1)
+			KEY_RIGHT, KEY_D:
+				_change(1)
+			_:
+				return
+		vp.set_input_as_handled()
+	elif event is InputEventJoypadButton and event.pressed:
+		var dev := event.device
+		match (event as InputEventJoypadButton).button_index:
+			JOY_BUTTON_A:
+				_accept(dev)
+			JOY_BUTTON_START:
+				if _index_of(dev) >= 0:
+					_start()
+				else:
+					_accept(dev)
+			JOY_BUTTON_B, JOY_BUTTON_BACK:
+				_back(dev)
+			JOY_BUTTON_DPAD_UP:
+				_select(_option - 1)
+			JOY_BUTTON_DPAD_DOWN:
+				_select(_option + 1)
+			JOY_BUTTON_DPAD_LEFT:
+				_change(-1)
+			JOY_BUTTON_DPAD_RIGHT:
+				_change(1)
+			_:
+				return
+		vp.set_input_as_handled()
+	elif event is InputEventJoypadMotion:
+		_stick(event as InputEventJoypadMotion)
+		vp.set_input_as_handled()
+
+
+## Left stick as a d-pad: act once each time it is pushed past halfway.
+func _stick(e: InputEventJoypadMotion) -> void:
+	if e.axis != JOY_AXIS_LEFT_X and e.axis != JOY_AXIS_LEFT_Y:
+		return
+	var v := Vector2(Input.get_joy_axis(e.device, JOY_AXIS_LEFT_X), Input.get_joy_axis(e.device, JOY_AXIS_LEFT_Y))
+	var dir := Vector2i.ZERO
+	if v.length() > 0.6:
+		dir = Vector2i(signi(roundi(v.x)), 0) if absf(v.x) > absf(v.y) else Vector2i(0, signi(roundi(v.y)))
+	if dir == _stick_dir.get(e.device, Vector2i.ZERO):
+		return
+	_stick_dir[e.device] = dir
+	if dir.y != 0:
+		_select(_option + dir.y)
+	elif dir.x != 0:
+		_change(dir.x)
+
+
+func _accept(dev: int) -> void:
+	if _index_of(dev) >= 0:
+		_start()
+		return
+	for s in slots:
+		if s.is_empty():
+			s.claim(dev, device_name(dev))
+			break
+	_refresh()
+
+
+func _back(dev: int) -> void:
+	var i := _index_of(dev)
+	if i >= 0:
+		slots[i].clear()
+		_refresh()
+	elif _humans() == 0:
+		Game.goto(Game.MAIN_MENU)
+
+
+func _select(i: int) -> void:
+	_option = wrapi(i, 0, 2)
+	_refresh()
+
+
+func _change(step: int) -> void:
+	if _option == 0:
+		Game.duel.ai_level = wrapi(Game.duel.ai_level + step, 0, SKILLS.size())
+	else:
+		Game.duel.wind = not Game.duel.wind
+	_refresh()
 
 
 func _start() -> void:
-	Game.duel.p1_ai = p1.selected == 1
-	Game.duel.p2_ai = p2.selected == 1
-	Game.duel.ai_level = level.selected
-	Game.duel.wind = wind.button_pressed
+	if _humans() == 0:
+		footer.text = "Press Enter or (A) to join first."
+		return
+	for i in 2:
+		Game.duel["p%d_ai" % (i + 1)] = slots[i].is_empty()
+		Game.duel["p%d_device" % (i + 1)] = slots[i].device
 	Game.save_settings()
 	Game.goto(Game.DUEL)
 
 
-func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed(&"ui_cancel"):
-		Game.goto(Game.MAIN_MENU)
+func _refresh() -> void:
+	skill_button.text = "Computer skill:  ‹ %s ›" % SKILLS[Game.duel.ai_level]
+	wind_button.text = "Wind:  ‹ %s ›" % ("On" if Game.duel.wind else "Off")
+	skill_button.modulate = Color.WHITE if _option == 0 else Color(1, 1, 1, 0.55)
+	wind_button.modulate = Color.WHITE if _option == 1 else Color(1, 1, 1, 0.55)
+	match _humans():
+		0:
+			footer.text = "Press Enter (keyboard) or (A) (controller) to join"
+		1:
+			footer.text = "Waiting for another player - or press Enter / (A) again to play the computer"
+		_:
+			footer.text = "Press Enter / (A) again to start"
+
+
+func _humans() -> int:
+	return slots.filter(func(s: PlayerSlot) -> bool: return not s.is_empty()).size()
+
+
+func _index_of(dev: int) -> int:
+	for i in slots.size():
+		if slots[i].device == dev:
+			return i
+	return -1
+
+
+func _on_joy_changed(dev: int, connected: bool) -> void:
+	if not connected:
+		var i := _index_of(dev)
+		if i >= 0:
+			slots[i].clear()
+	for s in slots:
+		if s.device >= 0:
+			s.state.text = device_name(s.device)
+	_refresh()
+
+
+static func device_name(dev: int) -> String:
+	if dev == PlayerSlot.KEYBOARD:
+		return "Keyboard & mouse"
+	var pads := Input.get_connected_joypads()
+	var n := pads.find(dev)
+	return "Controller %d" % ((n if n >= 0 else dev) + 1)

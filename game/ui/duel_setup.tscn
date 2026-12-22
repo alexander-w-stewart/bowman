@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://game/ui/duel_setup.gd" id="1_setup"]
 [ext_resource type="Script" path="res://game/world/backdrop.gd" id="2_backdrop"]
+[ext_resource type="PackedScene" path="res://game/ui/player_slot.tscn" id="3_slot"]
 
 [node name="DuelSetup" type="Control"]
 layout_mode = 3
@@ -15,103 +16,84 @@ script = ExtResource("1_setup")
 [node name="Backdrop" type="Node2D" parent="."]
 script = ExtResource("2_backdrop")
 
-[node name="Panel" type="PanelContainer" parent="."]
+[node name="Center" type="CenterContainer" parent="."]
 layout_mode = 1
-anchors_preset = 8
-anchor_left = 0.5
-anchor_top = 0.5
-anchor_right = 0.5
-anchor_bottom = 0.5
-offset_left = -380.0
-offset_top = -300.0
-offset_right = 380.0
-offset_bottom = 300.0
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 
-[node name="VBox" type="VBoxContainer" parent="Panel"]
+[node name="VBox" type="VBoxContainer" parent="Center"]
 layout_mode = 2
-theme_override_constants/separation = 22
+theme_override_constants/separation = 26
 
-[node name="Title" type="Label" parent="Panel/VBox"]
+[node name="Title" type="Label" parent="Center/VBox"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 60
+theme_override_colors/font_color = Color(0.08, 0.08, 0.1, 1)
+theme_override_font_sizes/font_size = 72
 text = "Duel"
 horizontal_alignment = 1
 
-[node name="Grid" type="GridContainer" parent="Panel/VBox"]
+[node name="Slots" type="HBoxContainer" parent="Center/VBox"]
 layout_mode = 2
-theme_override_constants/h_separation = 30
-theme_override_constants/v_separation = 16
-columns = 2
+theme_override_constants/separation = 60
+alignment = 1
 
-[node name="P1Label" type="Label" parent="Panel/VBox/Grid"]
-layout_mode = 2
-size_flags_horizontal = 3
-text = "Player 1 (left)"
-
-[node name="P1Option" type="OptionButton" parent="Panel/VBox/Grid"]
+[node name="P1Slot" parent="Center/VBox/Slots" instance=ExtResource("3_slot")]
 unique_name_in_owner = true
 layout_mode = 2
-size_flags_horizontal = 3
-selected = 0
-item_count = 2
-popup/item_0/text = "Human"
-popup/item_0/id = 0
-popup/item_1/text = "Computer"
-popup/item_1/id = 1
+player_name = "Player 1"
+team_color = Color(0.85, 0.2, 0.2, 1)
+facing = 1
 
-[node name="P2Label" type="Label" parent="Panel/VBox/Grid"]
-layout_mode = 2
-text = "Player 2 (right)"
-
-[node name="P2Option" type="OptionButton" parent="Panel/VBox/Grid"]
+[node name="P2Slot" parent="Center/VBox/Slots" instance=ExtResource("3_slot")]
 unique_name_in_owner = true
 layout_mode = 2
-selected = 1
-item_count = 2
-popup/item_0/text = "Human"
-popup/item_0/id = 0
-popup/item_1/text = "Computer"
-popup/item_1/id = 1
+player_name = "Player 2"
+team_color = Color(0.2, 0.45, 0.85, 1)
+facing = -1
 
-[node name="LevelLabel" type="Label" parent="Panel/VBox/Grid"]
+[node name="Options" type="HBoxContainer" parent="Center/VBox"]
 layout_mode = 2
-text = "Computer skill"
+theme_override_constants/separation = 40
+alignment = 1
 
-[node name="LevelOption" type="OptionButton" parent="Panel/VBox/Grid"]
+[node name="SkillButton" type="Button" parent="Center/VBox/Options"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(440, 0)
+layout_mode = 2
+focus_mode = 0
+text = "Computer skill:  Normal"
+
+[node name="WindButton" type="Button" parent="Center/VBox/Options"]
+unique_name_in_owner = true
+custom_minimum_size = Vector2(300, 0)
+layout_mode = 2
+focus_mode = 0
+text = "Wind:  On"
+
+[node name="Footer" type="Label" parent="Center/VBox"]
 unique_name_in_owner = true
 layout_mode = 2
-selected = 1
-item_count = 3
-popup/item_0/text = "Easy"
-popup/item_0/id = 0
-popup/item_1/text = "Normal"
-popup/item_1/id = 1
-popup/item_2/text = "Hard"
-popup/item_2/id = 2
+theme_override_colors/font_color = Color(0.08, 0.08, 0.1, 1)
+theme_override_font_sizes/font_size = 28
+text = ""
+horizontal_alignment = 1
 
-[node name="WindLabel" type="Label" parent="Panel/VBox/Grid"]
-layout_mode = 2
-text = "Wind"
-
-[node name="WindCheck" type="CheckButton" parent="Panel/VBox/Grid"]
-unique_name_in_owner = true
-layout_mode = 2
-button_pressed = true
-text = "On"
-
-[node name="Buttons" type="HBoxContainer" parent="Panel/VBox"]
+[node name="Buttons" type="HBoxContainer" parent="Center/VBox"]
 layout_mode = 2
 theme_override_constants/separation = 24
 alignment = 1
 
-[node name="BackButton" type="Button" parent="Panel/VBox/Buttons"]
+[node name="BackButton" type="Button" parent="Center/VBox/Buttons"]
 unique_name_in_owner = true
 layout_mode = 2
+focus_mode = 0
 text = "Back"
 
-[node name="StartButton" type="Button" parent="Panel/VBox/Buttons"]
+[node name="StartButton" type="Button" parent="Center/VBox/Buttons"]
 unique_name_in_owner = true
 layout_mode = 2
+focus_mode = 0
 text = "Start"
