@@ -12,6 +12,12 @@ const KEYBOARD := -1
 @export_enum("Left:-1", "Right:1") var facing: int = 1
 @export var joined_line_color := Color(0.08, 0.08, 0.1)
 @export var empty_line_color := Color(0.72, 0.72, 0.75)
+## Small text on an empty card.
+@export var empty_hint := "Computer plays if nobody joins":
+	set(v):
+		empty_hint = v
+		if is_node_ready() and is_empty():
+			hint.text = v
 
 ## EMPTY, KEYBOARD (keyboard & mouse) or a joypad device id.
 var device := EMPTY
@@ -49,7 +55,7 @@ func claim(dev: int, device_name: String) -> void:
 func clear() -> void:
 	device = EMPTY
 	state.text = "Press Enter or (A) to join"
-	hint.text = "Computer plays if nobody joins"
+	hint.text = empty_hint
 	figure.line_color = empty_line_color
 	figure.accent_color = team_color.lerp(empty_line_color, 0.6)
 	_rest()

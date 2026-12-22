@@ -19,7 +19,7 @@
 ## Modes
 | Mode | Players | Goal |
 |---|---|---|
-| Hunt | 1 | Shoot as many birds as possible in 90 s. Consecutive hits build a combo (up to ×5); a miss resets it. Best score is saved. |
+| Hunt | 1, or 2 local players at once (same join lobby as Duel; an empty card means nobody) | Shoot as many birds as possible in 90 s. With two players a wooden wall splits the field; each player has their own half, score, combo and health bar (100 HP, as in Duel). Arrows hurt both hunters: the other player's, and your own once it has been in the air 0.25 s (a shot straight up comes back down on you). Being shot down loses on the spot; otherwise the higher score wins when time runs out. Consecutive hits build a combo (up to ×5); a miss resets it. Best score is saved. |
 | Duel | 2 local players at once, 1 vs computer, or computer vs computer. Lobby: two player cards side by side; Enter (keyboard & mouse) or A (a controller) joins the next free card, pressing it again starts, Esc / B leaves. An empty card is the computer. | Real time: both archers walk, jump and shoot whenever their bow is loaded (1 s reload). Body 34 damage, head ×2, legs ×0.6, 100 HP. The wind shifts every 8 s (optional). The lobby picks the level (saved). |
 
 ## Duel levels

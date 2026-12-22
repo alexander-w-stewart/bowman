@@ -25,7 +25,7 @@ drawing follows the hierarchy.
 | File | What it is |
 |---|---|
 | `bow.tscn` / `Bow` | Drawn bow; origin = grip, aims along +X. `draw_amount` 0..1 pulls the string; `fire(direction, power, tip_global, shooter, exclude, safe_from)` spawns `arrow_scene` (`safe_from`: see `Arrow.launch_check_from`). Exports ballistics (`min_speed`, `max_speed`, `gravity`) and look. |
-| `arrow.tscn` / `Arrow` | Self-moving ballistic arrow (origin = tip). Ray-casts each physics frame (no tunnelling), damages `Hurtbox`es or calls `on_arrow_hit(arrow, point)`, sticks into what it hits. Signals `hit(target, point)` and `finished(arrow)`. `launch_check_from`: if set, the first frame checks the line from there (e.g. the shoulder) to the launch point, so a bow poking through a wall can't shoot from beyond it. `Arrow.world_wind` is a shared wind vector; `Arrow.simulate()` predicts a path with the same integration. |
+| `arrow.tscn` / `Arrow` | Self-moving ballistic arrow (origin = tip). Ray-casts each physics frame (no tunnelling), damages `Hurtbox`es or calls `on_arrow_hit(arrow, point)`, sticks into what it hits. Signals `hit(target, point)` and `finished(arrow)`. `exclude_until`: seconds after which the arrow stops ignoring `exclude` (so it can come down on its shooter; default never). `launch_check_from`: if set, the first frame checks the line from there (e.g. the shoulder) to the launch point, so a bow poking through a wall can't shoot from beyond it. `Arrow.world_wind` is a shared wind vector; `Arrow.simulate()` predicts a path with the same integration. |
 
 ## Components: `components/`
 | File | What it is |

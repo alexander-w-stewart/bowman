@@ -29,6 +29,11 @@ var settings := {
 	"crouch_cone": 90.0,  # degrees around straight down where the left stick crouches
 }
 var hunt_best := 0
+## Hunt players, from the lobby: the device that joined each card
+## (-1 keyboard & mouse, 0+ joypad id, -2 nobody). Not saved.
+var hunt := {"p1_device": -1, "p2_device": -2}
+## Which mode the join lobby (duel_setup.tscn) is setting up: &"duel" or &"hunt".
+var lobby_mode := &"duel"
 var duel_wins := [0, 0]
 
 
@@ -54,6 +59,12 @@ func _ready() -> void:
 		goto.call_deferred(DUEL)
 	elif "--duel" in args:
 		goto.call_deferred(DUEL)
+
+
+## Opens the join lobby for a mode (&"duel" or &"hunt").
+func open_lobby(mode: StringName) -> void:
+	lobby_mode = mode
+	goto(DUEL_SETUP)
 
 
 func goto(path: String) -> void:

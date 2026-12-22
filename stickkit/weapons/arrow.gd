@@ -45,6 +45,9 @@ var exclude: Array[RID] = []
 ## launch point (e.g. from the archer's shoulder), so an arrow loosed with the
 ## bow poking through a wall hits the wall instead of starting beyond it.
 var launch_check_from := Vector2.INF
+## After this many seconds in the air the arrow stops ignoring `exclude`, so
+## it can come down on its own shooter. INF (default) = ignore them for good.
+var exclude_until := INF
 var flying := false
 ## What the arrow hit, if anything.
 var hit_target: Node
@@ -74,6 +77,9 @@ func _physics_process(delta: float) -> void:
 			if modulate.a <= 0.0:
 				queue_free()
 		return
+	if _age >= exclude_until:
+		exclude = []
+		exclude_until = INF
 	if launch_check_from != Vector2.INF:
 		var check := PhysicsRayQueryParameters2D.create(launch_check_from, global_position, collision_mask, exclude)
 		check.collide_with_areas = true

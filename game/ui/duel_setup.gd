@@ -4,6 +4,8 @@ extends Control
 ## pressing it again starts the match. Esc / B leaves (or goes back to the
 ## menu if that device has not joined). Up/down picks an option, left/right
 ## changes it. A card nobody joined is played by the computer.
+## The same lobby sets up Hunt (Game.lobby_mode == &"hunt"): no options, and a
+## card nobody joined stays empty (one player hunts alone).
 
 const SKILLS := ["Easy", "Normal", "Hard"]
 
@@ -18,6 +20,11 @@ var _stick_dir := {}  # joypad device -> last left-stick direction (for edges)
 
 
 func _ready() -> void:
+	if _hunt():
+		%Title.text = "Hunt"
+		%Options.hide()
+		for s in slots:
+			s.empty_hint = "Leave empty to hunt alone"
 	level_button.pressed.connect(func() -> void: _select(0); _change(1))
 	skill_button.pressed.connect(func() -> void: _select(1); _change(1))
 	wind_button.pressed.connect(func() -> void: _select(2); _change(1))
@@ -112,12 +119,20 @@ func _back(dev: int) -> void:
 		Game.goto(Game.MAIN_MENU)
 
 
+func _hunt() -> bool:
+	return Game.lobby_mode == &"hunt"
+
+
 func _select(i: int) -> void:
+	if _hunt():
+		return
 	_option = wrapi(i, 0, 3)
 	_refresh()
 
 
 func _change(step: int) -> void:
+	if _hunt():
+		return
 	if _option == 0:
 		Game.duel.level = wrapi(Game.duel.level + step, 0, Game.DUEL_LEVELS.size())
 	elif _option == 1:
@@ -130,6 +145,11 @@ func _change(step: int) -> void:
 func _start() -> void:
 	if _humans() == 0:
 		footer.text = "Press Enter or (A) to join first."
+		return
+	if _hunt():
+		for i in 2:
+			Game.hunt["p%d_device" % (i + 1)] = slots[i].device
+		Game.goto(Game.HUNT)
 		return
 	for i in 2:
 		Game.duel["p%d_ai" % (i + 1)] = slots[i].is_empty()
@@ -148,7 +168,7 @@ func _refresh() -> void:
 		0:
 			footer.text = "Press Enter (keyboard) or (A) (controller) to join"
 		1:
-			footer.text = "Waiting for another player - or press Enter / (A) again to play the computer"
+			footer.text = "Waiting for another player - or press Enter / (A) again to %s" % ("hunt alone" if _hunt() else "play the computer")
 		_:
 			footer.text = "Press Enter / (A) again to start"
 

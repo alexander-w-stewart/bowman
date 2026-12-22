@@ -6,8 +6,8 @@ extends Control
 
 
 func _ready() -> void:
-	%HuntButton.pressed.connect(Game.goto.bind(Game.HUNT))
-	%DuelButton.pressed.connect(Game.goto.bind(Game.DUEL_SETUP))
+	%HuntButton.pressed.connect(Game.open_lobby.bind(&"hunt"))
+	%DuelButton.pressed.connect(Game.open_lobby.bind(&"duel"))
 	%SettingsButton.pressed.connect(Game.goto.bind(Game.SETTINGS))
 	%QuitButton.pressed.connect(get_tree().quit)
 	best_label.text = "Best hunt: %d" % Game.hunt_best if Game.hunt_best > 0 else ""
