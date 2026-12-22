@@ -10,6 +10,9 @@ extends Node2D
 ## Distance between the two cabins' middles on the Cabins level.
 @export var cabin_min_distance := 1300.0
 @export var cabin_max_distance := 1700.0
+## Distance between the archers on the Warehouse level.
+@export var warehouse_min_distance := 1100.0
+@export var warehouse_max_distance := 1400.0
 ## How far each archer may walk from their starting spot.
 @export var walk_range := 300.0
 @export var max_wind := 160.0
@@ -28,6 +31,8 @@ var _wind_left := 0.0
 ## Extra width the camera keeps around the two archers (more on levels with
 ## buildings, so both are in view).
 var _frame_margin := 700.0
+## Indoors there is no wind.
+var _indoors := false
 
 @onready var ground: Ground = $Ground
 @onready var camera: ShakeCamera = $Camera
@@ -95,7 +100,7 @@ func _process(delta: float) -> void:
 	if not started or game_over:
 		return
 	_frame_both()
-	if Game.duel.wind:
+	if Game.duel.wind and not _indoors:
 		_wind_left -= delta
 		if _wind_left <= 0.0:
 			_change_wind()
@@ -103,7 +108,8 @@ func _process(delta: float) -> void:
 
 func _change_wind() -> void:
 	_wind_left = wind_interval
-	var wind := randf_range(-max_wind, max_wind) if Game.duel.wind else 0.0
+	var wind := randf_range(-max_wind, max_wind) if Game.duel.wind and not _indoors else 0.0
+	wind_indicator.visible = not _indoors
 	Arrow.world_wind = Vector2(wind, 0)
 	wind_indicator.wind = wind
 	wind_indicator.max_wind = max_wind
@@ -130,6 +136,8 @@ func _build_level() -> void:
 	match Game.duel.get("level", 0):
 		1:
 			_build_cabins()
+		2:
+			_build_warehouse()
 		_:
 			_build_terrain()
 
@@ -167,6 +175,65 @@ func _build_cabins() -> void:
 		a.set_move_range(r.x, r.y)
 		a.ground = cabin
 	_frame_margin = 1350.0
+
+
+## Warehouse: both archers on the floor of one hall, wooden boxes stacked
+## between them. Arrows push boxes and break them after a few hits; boxes pile
+## against the archers and can be climbed. No wind indoors.
+func _build_warehouse() -> void:
+	_indoors = true
+	var dist := randf_range(warehouse_min_distance, warehouse_max_distance)
+	var x1 := 300.0
+	var x2 := x1 + dist
+	var floor_y := 980.0
+	ground.surface = PackedVector2Array([Vector2(x1 - 1500.0, floor_y), Vector2(x2 + 1500.0, floor_y)])
+	ground.fill_color = Color(0.56, 0.56, 0.55)  # concrete floor
+	ground.dirt_color = Color(0.4, 0.39, 0.38)
+	var hall := Warehouse.new()
+	hall.name = "Warehouse"
+	hall.width = dist + 560.0
+	hall.position = Vector2((x1 + x2) * 0.5, floor_y)
+	add_child(hall)
+	move_child(hall, ground.get_index())  # back wall behind the floor
+	var sizes := [48.0, 64.0, 80.0]
+	# Cover in front of each archer: two boxes, about crouching height.
+	for sx in [x1 + randf_range(160.0, 210.0), x2 - randf_range(160.0, 210.0)]:
+		_add_crate(Vector2(sx, floor_y), 64.0)
+		_add_crate(Vector2(sx, floor_y - 64.0), 48.0)
+	# Stacks in the middle, up to head height.
+	var n := randi_range(3, 4)
+	for i in n:
+		var sx := lerpf(x1 + 380.0, x2 - 380.0, (i + 0.5) / n) + randf_range(-40.0, 40.0)
+		var y := floor_y
+		var width := 80.0
+		for level in randi_range(2, 4):
+			var choices := sizes.filter(func(s: float) -> bool: return s <= width)
+			var size: float = choices.pick_random()
+			_add_crate(Vector2(sx + randf_range(-6.0, 6.0), y), size)
+			y -= size
+			width = size
+	for i in 2:
+		_add_crate(Vector2(randf_range(x1 + 300.0, x2 - 300.0), floor_y), 48.0)
+	var r := hall.inner_range(40.0)
+	for i in 2:
+		var a := archers[i]
+		var x := x1 if i == 0 else x2
+		a.position = Vector2(x, floor_y + 2.0)
+		a.ground = ground
+		a.enable_world_collision(16)
+		a.set_move_range(r.x, r.y)
+	_frame_margin = 900.0
+
+
+## Adds a box standing on `bottom` (its bottom middle).
+func _add_crate(bottom: Vector2, size: float) -> Crate:
+	var c := Crate.new()
+	c.size = Vector2(size, size)
+	c.position = bottom - Vector2(0, size * 0.5 + 0.5)
+	c.sleeping = true
+	add_child(c)
+	move_child(c, archers[0].get_index())
+	return c
 
 
 func _build_terrain() -> void:

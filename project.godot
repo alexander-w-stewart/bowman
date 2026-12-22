@@ -43,6 +43,7 @@ theme/custom="res://game/ui/theme.tres"
 2d_physics/layer_2="characters"
 2d_physics/layer_3="birds"
 2d_physics/layer_4="projectiles"
+2d_physics/layer_5="bodies"
 
 [mcp_toolkit]
 

@@ -174,7 +174,20 @@ func _ready() -> void:
 		_make_body()
 
 
+## Turns on world collision and gives the archer a body on `layer` (see the
+## World collision exports) at run time.
+func enable_world_collision(layer: int) -> void:
+	collide_with_world = true
+	body_layer = layer
+	if _body:
+		_body.collision_layer = layer
+	else:
+		_make_body()
+
+
 func _make_body() -> void:
+	if _body:
+		return
 	_body = AnimatableBody2D.new()
 	_body.name = "Body"
 	_body.collision_layer = body_layer

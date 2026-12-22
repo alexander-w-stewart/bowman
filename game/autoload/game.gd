@@ -21,7 +21,7 @@ var duel := {
 	"p2_device": -2,
 }
 ## Duel levels, in the order the lobby offers them.
-const DUEL_LEVELS := ["Hills", "Cabins"]
+const DUEL_LEVELS := ["Hills", "Cabins", "Warehouse"]
 const UNSAVED_DUEL_KEYS := ["p1_device", "p2_device"]
 ## General settings, changed on the Settings screen and saved.
 var settings := {
@@ -42,13 +42,15 @@ func _ready() -> void:
 	var args := OS.get_cmdline_user_args()
 	if "--cabins" in args:
 		duel.level = 1
+	if "--warehouse" in args:
+		duel.level = 2
 	if "--duel-ai" in args:
 		duel.p1_ai = true
 		duel.p2_ai = true
 		goto.call_deferred(DUEL)
 	elif "--hunt" in args:
 		goto.call_deferred(HUNT)
-	elif "--cabins" in args:
+	elif "--cabins" in args or "--warehouse" in args:
 		goto.call_deferred(DUEL)
 	elif "--duel" in args:
 		goto.call_deferred(DUEL)

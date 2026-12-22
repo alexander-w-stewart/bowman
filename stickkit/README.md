@@ -47,6 +47,7 @@ Exports: `control` (HUMAN / AI / NONE), `facing`, `body_color`, `team_color`,
 `sprint_factor`, `can_crouch`, `crouch_walk_factor`, `can_slide`, `slide_boost`, `slide_friction`, `crouch_rest_angle_deg`, `jump_speed`, `jump_gravity`, `aim_walk_factor`, `walk_sway_deg`, `walk_spread_deg`, `walk_power_spread`;
 Shooting group also has `full_draw_time` and `quick_draw_power` (a quick draw is weaker;
 see `draw_charge()`, `effective_power()`).
+World collision group (off by default): `collide_with_world` (stand on, bump into and fall off solids on `world_mask`, e.g. boxes), `body_layer` (gives the archer an AnimatableBody2D capsule that physics objects rest against; it shrinks when crouching or sliding), `body_width`, `stand_height`, `crouch_height`, `slide_height`, `step_height`; `enable_world_collision(layer)` turns it on at run time.
 API: `set_active(bool)`, `ai_take_shot(target, alt_targets)`, `aim_point()`, `head_point()`, `launch_point(dir)`,
 `play_celebrate()`, `set_move_range(min_x, max_x)`, `can_shoot()`,
 `set_input_devices(keyboard_mouse, joypad)` (local multiplayer: joypad id, -1 any, -2 none). Signals: `fired`, `arrow_finished`, `damaged`, `died`.

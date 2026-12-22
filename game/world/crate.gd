@@ -37,6 +37,7 @@ var hits := 0
 var _shape: CollisionShape2D
 var _hurt_cooldown := 0.0
 var _broken := false
+var _prev_velocity := Vector2.ZERO
 
 
 func _ready() -> void:
@@ -68,6 +69,8 @@ func _rebuild() -> void:
 
 func _physics_process(delta: float) -> void:
 	_hurt_cooldown = maxf(0.0, _hurt_cooldown - delta)
+	# Contacts are reported after the bounce, so remember the speed before it.
+	_prev_velocity = linear_velocity
 
 
 ## Called by Arrow when it hits this box.
@@ -108,7 +111,7 @@ func _on_body_entered(body: Node) -> void:
 	var archer := body.get_parent() as Archer
 	if archer == null or archer.dead:
 		return
-	var speed := linear_velocity.length()
+	var speed := maxf(linear_velocity.length(), _prev_velocity.length())
 	if speed < hurt_speed:
 		return
 	_hurt_cooldown = 0.6

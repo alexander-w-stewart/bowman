@@ -2,7 +2,7 @@
 
 A stick-figure archery game made with Godot 4.7. Two modes:
 - **Hunt**: shoot birds against the clock.
-- **Duel**: a real-time shoot-out against another archer: two local players at once (each joins the lobby by pressing Enter on the keyboard or A on a controller) or against the computer, on one of two levels: Hills (open ground, new terrain each match) or Cabins (two log cabins facing each other; shoot out of the window, crouch below the sill for cover).
+- **Duel**: a real-time shoot-out against another archer: two local players at once (each joins the lobby by pressing Enter on the keyboard or A on a controller) or against the computer, on one of three levels: Hills (open ground, new terrain each match), Cabins (two log cabins facing each other; shoot out of the window, crouch below the sill for cover) or Warehouse (one hall full of wooden boxes that arrows knock about and break).
 
 The stick-figure pieces live in [`stickkit/`](stickkit/README.md) and are built to be reused in other games. See [docs/game-design.md](docs/game-design.md) for the design.
 
@@ -28,4 +28,4 @@ engine\Godot_v4.7.2-stable_win64_console.exe --headless --path . --import
 engine\Godot_v4.7.2-stable_win64_console.exe --headless --path . res://game/dev/input_smoke_test.tscn
 engine\Godot_v4.7.2-stable_win64_console.exe --headless --path . --fixed-fps 60 --quit-after 9000 -- --duel-ai
 ```
-The user arguments `--duel-ai`, `--duel` and `--hunt` (after `--`) jump straight into a mode; add `--cabins` to play the Duel on the Cabins level.
+The user arguments `--duel-ai`, `--duel` and `--hunt` (after `--`) jump straight into a mode; add `--cabins` or `--warehouse` to play the Duel on that level.
