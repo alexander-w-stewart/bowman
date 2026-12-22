@@ -241,8 +241,14 @@ func _build_warehouse() -> void:
 		add_child(ladder)
 		move_child(ladder, deck.get_index())
 		var top := floor_y - platform_height
-		_add_crate(Vector2(far + side * randf_range(30.0, 50.0), top), 48.0)
-		_add_crate(Vector2(lerpf(near, far, randf_range(0.4, 0.6)), top), [48.0, 64.0].pick_random())
+		# Front edge: a small box, with a second on top for cover.
+		var edge := far + side * randf_range(30.0, 50.0)
+		_add_crate(Vector2(edge, top), 48.0)
+		_add_crate(Vector2(edge, top - 48.0), 48.0)
+		# Two more along the walkway, clear of the ladder.
+		var mid_size: float = [48.0, 64.0].pick_random()
+		_add_crate(Vector2(lerpf(near, far, randf_range(0.45, 0.6)), top), mid_size)
+		_add_crate(Vector2(lerpf(near, far, randf_range(0.3, 0.34)), top), 48.0)
 	var r := hall.inner_range(40.0)
 	for i in 2:
 		var a := archers[i]
