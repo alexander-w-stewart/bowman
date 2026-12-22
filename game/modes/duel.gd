@@ -130,11 +130,22 @@ func _process(delta: float) -> void:
 		return
 	if level:
 		level.process(delta)
+	_face_each_other()
 	_frame_both()
 	if Game.duel.wind and not _indoors:
 		_wind_left -= delta
 		if _wind_left <= 0.0:
 			_change_wind()
+
+
+## Nothing stops the archers walking past each other, so each turns to face
+## the other once they have crossed (by a little, so they do not flicker).
+func _face_each_other() -> void:
+	for i in 2:
+		var a := archers[i]
+		var dx := archers[1 - i].global_position.x - a.global_position.x
+		if absf(dx) > 30.0 and signf(dx) != float(a.facing) and not a.dead:
+			a.facing = int(signf(dx))
 
 
 func _change_wind() -> void:
@@ -358,8 +369,8 @@ func _build_site() -> void:
 		a.position = Vector2(x1 + 290.0 if i == 0 else x2 - 290.0, floor_y + 2.0)
 		a.ground = ground
 		a.enable_world_collision(16)
-	archers[0].set_move_range(x1 - 300.0, mid - 60.0)
-	archers[1].set_move_range(mid + 60.0, x2 + 300.0)
+	for a in archers:
+		a.set_move_range(x1 - 300.0, x2 + 300.0)
 	_frame_margin = 1500.0
 
 
@@ -416,10 +427,9 @@ func _build_terrain() -> void:
 	ground.surface = pts
 	archers[0].position = Vector2(x1, ground.height_at(x1) + 2.0)
 	archers[1].position = Vector2(x2, ground.height_at(x2) + 2.0)
-	# Each archer may walk a little around their spot, never towards the middle
-	# far enough to close the gap.
-	archers[0].set_move_range(x1 - walk_range, x1 + walk_range)
-	archers[1].set_move_range(x2 - walk_range, x2 + walk_range)
+	# Both may walk the whole valley, right up to each other.
+	for a in archers:
+		a.set_move_range(x1 - walk_range, x2 + walk_range)
 	for a in archers:
 		a.ground = ground
 

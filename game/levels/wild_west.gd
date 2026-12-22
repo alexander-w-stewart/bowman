@@ -28,7 +28,7 @@ func build() -> void:
 		crate(Vector2(s + inward * 180.0, balcony), Vector2(48, 60), Crate.Style.BARREL)
 		crate(Vector2(s + inward * 340.0, FLOOR_Y), Vector2(52, 64), Crate.Style.BARREL)
 		crate(Vector2(s + inward * 340.0, FLOOR_Y - 64.0), 44.0)
-		place(i, Vector2(s + inward * 250.0, FLOOR_Y), s - inward * 300.0, (s1 + s2) * 0.5 - inward * 120.0)
+		place(i, Vector2(s + inward * 250.0, FLOOR_Y), s1 - 300.0, s2 + 300.0)
 	var tower := WaterTower.new()
 	tower.name = "WaterTower"
 	tower.position = Vector2((s1 + s2) * 0.5, FLOOR_Y)

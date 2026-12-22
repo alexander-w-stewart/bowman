@@ -47,7 +47,7 @@ func build() -> void:
 		var start := x + inward * 120.0
 		_chandelier("Top" + tag, (tall_a + tall_b) * 0.5 + inward * 30.0, ceiling, tall_top - 215.0)
 		_chandelier("Floor" + tag, start, ceiling, FLOOR_Y - 215.0)
-		place(i, Vector2(start, FLOOR_Y), wall + inward * 20.0, (x1 + x2) * 0.5 - inward * 60.0)
+		place(i, Vector2(start, FLOOR_Y), inner.x + 20.0, inner.y - 20.0)
 	d._frame_margin = 1000.0
 
 

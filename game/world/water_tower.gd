@@ -32,6 +32,9 @@ func build(parent: Node, before: Node) -> void:
 		leg.name = "TowerLeg%s" % ("L" if s < 0 else "R")
 		parent.add_child(leg)
 		parent.move_child(leg, before.get_index())
+		# Archers walk past the legs (they stand behind them); arrows, which
+		# also hit layer 3, still break them.
+		leg.collision_layer = 4
 		leg.global_position = global_position + Vector2(s * leg_spread * 0.5, -leg_height * 0.5)
 		leg.broken.connect(func(_c: Crate) -> void: _topple(s))
 		legs.append(leg)

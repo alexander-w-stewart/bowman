@@ -46,7 +46,7 @@ func build() -> void:
 		beam.broken.connect(func(_c: Crate) -> void: rock.drop())
 		# TNT on the floor and a cart between the archers.
 		keg(Vector2(x + inward * 520.0, FLOOR_Y), true)
-		place(i, Vector2(start, FLOOR_Y), wall + inward * 20.0, (x1 + x2) * 0.5 - inward * 60.0)
+		place(i, Vector2(start, FLOOR_Y), inner.x + 20.0, inner.y - 20.0)
 	for k in 2:
 		var cart := crate(Vector2(lerpf(x1, x2, 0.38 + k * 0.24), FLOOR_Y), Vector2(96, 64), Crate.Style.CART, false, 8)
 		cart.name = "Cart%d" % k

@@ -29,7 +29,7 @@ static func explode(tree: SceneTree, world: World2D, parent: Node, at: Vector2, 
 	var q := PhysicsShapeQueryParameters2D.new()
 	q.shape = shape
 	q.transform = Transform2D(0.0, at)
-	q.collision_mask = 1 | 16
+	q.collision_mask = 1 | 4 | 16
 	var seen := {}
 	for hit in world.direct_space_state.intersect_shape(q, 64):
 		var c: Object = hit.collider

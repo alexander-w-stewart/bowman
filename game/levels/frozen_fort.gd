@@ -48,5 +48,5 @@ func build() -> void:
 		crate(Vector2(f + inward * 250.0, shelf), 46.0, Crate.Style.ICE, false, 2)
 		crate(Vector2(f + inward * 180.0, top), 46.0, Crate.Style.ICE, false, 2)
 		crate(Vector2(f + inward * 520.0, FLOOR_Y), Vector2(64, 110), Crate.Style.SNOWMAN, false, 2)
-		place(i, Vector2(f + inward * 190.0, FLOOR_Y), f - inward * 300.0, (f1 + f2) * 0.5 - inward * 80.0)
+		place(i, Vector2(f + inward * 190.0, FLOOR_Y), f1 - 300.0, f2 + 300.0)
 	d._frame_margin = 1100.0
