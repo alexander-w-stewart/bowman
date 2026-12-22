@@ -21,6 +21,7 @@ var duel_wins := [0, 0]
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_add_action(&"pause", [_key(KEY_ESCAPE), _key(KEY_P), _joy(JOY_BUTTON_START)])
+	_add_controller_ui()
 	_load()
 	# Command-line shortcuts for testing, after "--":  --duel-ai  --hunt
 	var args := OS.get_cmdline_user_args()
@@ -67,11 +68,50 @@ func save_settings() -> void:
 	_save()
 
 
+## Controller menu navigation: the d-pad and left stick move focus, A accepts,
+## B goes back. Added on top of whatever the project input map already has.
+func _add_controller_ui() -> void:
+	_add_action(&"ui_accept", [_joy(JOY_BUTTON_A)])
+	_add_action(&"ui_cancel", [_joy(JOY_BUTTON_B)])
+	_add_action(&"ui_up", [_joy(JOY_BUTTON_DPAD_UP), _axis(JOY_AXIS_LEFT_Y, -1.0)])
+	_add_action(&"ui_down", [_joy(JOY_BUTTON_DPAD_DOWN), _axis(JOY_AXIS_LEFT_Y, 1.0)])
+	_add_action(&"ui_left", [_joy(JOY_BUTTON_DPAD_LEFT), _axis(JOY_AXIS_LEFT_X, -1.0)])
+	_add_action(&"ui_right", [_joy(JOY_BUTTON_DPAD_RIGHT), _axis(JOY_AXIS_LEFT_X, 1.0)])
+
+
+## If a menu is open but nothing has focus (e.g. after a mouse click on empty
+## space), the first controller or arrow-key press focuses its first button.
+func _input(event: InputEvent) -> void:
+	if not (event is InputEventJoypadButton or event is InputEventJoypadMotion or event is InputEventKey):
+		return
+	var nav := false
+	for a in [&"ui_up", &"ui_down", &"ui_left", &"ui_right", &"ui_accept"]:
+		if event.is_action_pressed(a):
+			nav = true
+	if not nav or get_viewport().gui_get_focus_owner() != null:
+		return
+	var target := _first_focusable(get_tree().root)
+	if target:
+		target.grab_focus()
+		get_viewport().set_input_as_handled()
+
+
+func _first_focusable(node: Node) -> Control:
+	for child in node.get_children():
+		if child is BaseButton and child.is_visible_in_tree() and child.focus_mode != Control.FOCUS_NONE and not child.disabled:
+			return child
+		var found := _first_focusable(child)
+		if found:
+			return found
+	return null
+
+
 func _add_action(action: StringName, events: Array) -> void:
 	if not InputMap.has_action(action):
 		InputMap.add_action(action)
 	for e in events:
-		InputMap.action_add_event(action, e)
+		if not InputMap.action_has_event(action, e):
+			InputMap.action_add_event(action, e)
 
 
 func _key(code: Key) -> InputEventKey:
@@ -83,4 +123,11 @@ func _key(code: Key) -> InputEventKey:
 func _joy(button: JoyButton) -> InputEventJoypadButton:
 	var e := InputEventJoypadButton.new()
 	e.button_index = button
+	return e
+
+
+func _axis(axis: JoyAxis, value: float) -> InputEventJoypadMotion:
+	var e := InputEventJoypadMotion.new()
+	e.axis = axis
+	e.axis_value = value
 	return e

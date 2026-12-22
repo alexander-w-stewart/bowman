@@ -43,7 +43,8 @@ enum Controller { HUMAN, AI, NONE }
 @export var arm_reach := 48.0
 ## Where the bow points while not aiming (degrees below horizontal).
 @export var rest_angle_deg := 55.0
-@export var show_trajectory := true
+## Draw the predicted arrow path while a human aims.
+@export var show_trajectory := false
 ## How quickly the arms follow the aim (higher = snappier).
 @export var aim_follow_speed := 18.0
 
