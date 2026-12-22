@@ -33,7 +33,7 @@ drawing follows the hierarchy.
 | `HealthComponent` | `max_hp`, `damage()`, `heal()`, `reset()`; signals `damaged`, `changed`, `died`. |
 | `Hurtbox` | `Area2D` that forwards hits (× `damage_multiplier`) to the nearest `HealthComponent` up the tree; `part` tags it (e.g. `head`). |
 | `AimController` | Player aim input with no InputMap needed. Mouse: press, drag back, release. Joypad: pull right stick back, let go (or RT) to shoot; B / right-click cancels. Signals `aim_started`, `aim_changed(dir, power)`, `aim_released(dir, power)`, `aim_cancelled`. `joypad_device` picks a pad (-1 = any). |
-| `MoveInput` | Move input with no InputMap needed: A/D, arrow keys, left stick, d-pad; Space / pad A to jump; Shift / left-stick click to sprint. `get_axis()` returns -1..1, `consume_jump()` is true once per press (buffered), `is_sprinting()` (held by default; `sprint_toggle` makes a press switch it on until pressed again or movement stops). `joypad_device`, `deadzone`, `jump_key`, `jump_button`, `sprint_key`, `sprint_button`, `sprint_toggle`, `crouch_key`, `crouch_cone_deg`, `crouch_stick_min`; `is_crouching()` (S, down, d-pad down, or the stick inside the cone). |
+| `MoveInput` | Move input with no InputMap needed: A/D, arrow keys, left stick, d-pad; Space / pad A to jump; Shift / left-stick click to sprint. `get_axis()` returns -1..1, `consume_jump()` is true once per press (buffered), `is_sprinting()` (held by default; `sprint_toggle` makes a press switch it on until pressed again or movement stops). `joypad_device`, `deadzone`, `jump_key`, `jump_button`, `sprint_key`, `sprint_button`, `sprint_toggle`, `crouch_key`, `crouch_cone_deg`, `crouch_stick_min`; `is_crouching()` (S, down, d-pad down, or the stick inside the cone). `up_key` (W) and `get_vertical()`: -1 up (W, up arrow, d-pad up, stick up within 60°), 1 down (the crouch input), 0 none - used for ladders. |
 | `TrajectoryPreview` | `Line2D` showing the first `preview_fraction` of the predicted path. |
 
 ## Archer: `archer/archer.tscn` / `Archer`
@@ -48,6 +48,8 @@ Exports: `control` (HUMAN / AI / NONE), `facing`, `body_color`, `team_color`,
 Shooting group also has `full_draw_time` and `quick_draw_power` (a quick draw is weaker;
 see `draw_charge()`, `effective_power()`).
 World collision group (off by default): `collide_with_world` (stand on, bump into and fall off solids on `world_mask`, e.g. boxes), `body_layer` (gives the archer an AnimatableBody2D capsule that physics objects rest against; it shrinks when crouching or sliding), `body_width`, `stand_height`, `crouch_height`, `slide_height`, `step_height`; `enable_world_collision(layer)` turns it on at run time.
+
+Ladders: `can_climb`, `climb_speed`, `ladder_grab_margin`; `climbing` while on one. A ladder is any node in the `ladders` group with `ladder_rect() -> Rect2` (global; top = where you step off, bottom = the floor). Up grabs it from below, down from the top; jump lets go. At the top, with world collision on, the archer steps sideways onto the nearest floor at that height. Plays the `climb` animation.
 API: `set_active(bool)`, `ai_take_shot(target, alt_targets)`, `aim_point()`, `head_point()`, `launch_point(dir)`,
 `play_celebrate()`, `set_move_range(min_x, max_x)`, `can_shoot()`,
 `set_input_devices(keyboard_mouse, joypad)` (local multiplayer: joypad id, -1 any, -2 none). Signals: `fired`, `arrow_finished`, `damaged`, `died`.

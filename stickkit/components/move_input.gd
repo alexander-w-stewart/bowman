@@ -28,6 +28,9 @@ extends Node
 ## until it is pressed again or movement stops.
 @export var sprint_toggle := false
 @export var crouch_key: Key = KEY_S
+## Up, for climbing ladders: this key, the up arrow, d-pad up or the left stick
+## pushed up (within 60 degrees of straight up, at least crouch_stick_min).
+@export var up_key: Key = KEY_W
 ## Width of the cone around straight down in which the left stick crouches.
 ## Wider is easier to trigger, but diagonal walking may crouch by accident.
 @export_range(10.0, 170.0) var crouch_cone_deg := 90.0
@@ -74,6 +77,30 @@ func _process(delta: float) -> void:
 	_sprint_was_down = sd
 	# Once crouching with the stick, it may drift 8 degrees outside the cone.
 	_crouch_stick = _stick_in_crouch_cone(8.0 if _crouch_stick else 0.0)
+
+
+## Vertical intent for climbing: -1 = up, 1 = down (the crouch input), 0 = none.
+func get_vertical() -> int:
+	if not enabled:
+		return 0
+	if _up_down():
+		return -1
+	return 1 if is_crouching() else 0
+
+
+func _up_down() -> bool:
+	if use_keyboard and Input.is_physical_key_pressed(up_key):
+		return true
+	if use_arrow_keys and Input.is_physical_key_pressed(KEY_UP):
+		return true
+	if use_joypad:
+		for d in _devices():
+			if Input.is_joy_button_pressed(d, JOY_BUTTON_DPAD_UP):
+				return true
+			var v := Vector2(Input.get_joy_axis(d, JOY_AXIS_LEFT_X), Input.get_joy_axis(d, JOY_AXIS_LEFT_Y))
+			if v.length() >= crouch_stick_min and v.y < 0.0 and rad_to_deg(absf(v.angle_to(Vector2.UP))) <= 60.0:
+				return true
+	return false
 
 
 ## True while the player asks to crouch.

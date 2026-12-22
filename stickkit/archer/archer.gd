@@ -107,6 +107,13 @@ enum Controller { HUMAN, AI, NONE }
 @export var slide_height := 72.0
 ## Small ledges up to this height (figure units) are stepped over.
 @export var step_height := 8.0
+## Climb ladders: any node in the "ladders" group with ladder_rect() -> Rect2
+## (global; top = where you step off, bottom = the floor). Up (W, up, stick up)
+## climbs, down climbs down - also from the top. Jump lets go.
+@export var can_climb := true
+@export var climb_speed := 220.0
+## How far beside a ladder (px, global) you can still grab it.
+@export var ladder_grab_margin := 24.0
 
 var figure: StickFigure
 var bow: Bow
@@ -131,6 +138,8 @@ var _anim_state := &"idle"
 ## 0 = standing still, 1 = walking at full speed (smoothed). Scales the sway.
 var walk_blend := 0.0
 var _sway_time := 0.0
+var climbing := false
+var _ladder := Rect2()
 var _body: AnimatableBody2D
 var _body_shape: CollisionShape2D
 
@@ -452,7 +461,94 @@ func set_move_range(min_x: float, max_x: float) -> void:
 	move_max_x = max_x
 
 
+## Ladder under the archer's feet (global rect), or an empty Rect2.
+func _ladder_at(feet: Vector2) -> Rect2:
+	for n in get_tree().get_nodes_in_group(&"ladders"):
+		if not n.has_method(&"ladder_rect"):
+			continue
+		var r: Rect2 = n.call(&"ladder_rect")
+		if feet.x >= r.position.x - ladder_grab_margin and feet.x <= r.end.x + ladder_grab_margin \
+				and feet.y >= r.position.y - 8.0 and feet.y <= r.end.y + 8.0:
+			return r
+	return Rect2()
+
+
+## Grabs, climbs and leaves ladders. Returns true while climbing (the rest of
+## the movement is skipped then).
+func _update_climb(delta: float, can_control: bool) -> bool:
+	var v := move.get_vertical() if can_control and can_climb else 0
+	if not climbing:
+		if v == 0 or sliding:
+			return false
+		var r := _ladder_at(global_position)
+		if not r.has_area():
+			return false
+		var y := global_position.y
+		# Up from below the top, or down from the top.
+		if (v < 0 and y > r.position.y + 4.0) or (v > 0 and not airborne and absf(y - r.position.y) < 14.0):
+			climbing = true
+			_ladder = r
+			airborne = false
+			_vy = 0.0
+			crouching = false
+		else:
+			return false
+	if not can_control:
+		climbing = false
+		return false
+	if move.consume_jump():
+		# Let go with a small hop.
+		climbing = false
+		airborne = true
+		_vy = -jump_speed * 0.5 * _scale()
+		return false
+	var center := _ladder.get_center().x
+	global_position.x = move_toward(global_position.x, center, 400.0 * delta)
+	global_position.y += v * climb_speed * _scale() * delta
+	walking = false
+	sprinting = false
+	crouching = false
+	if global_position.y <= _ladder.position.y:
+		global_position.y = _ladder.position.y  # at the top: step off
+		climbing = false
+		if collide_with_world:
+			_step_off_ladder()
+	elif global_position.y >= _ladder.end.y:
+		global_position.y = _ladder.end.y  # at the bottom
+		climbing = false
+	walk_blend = move_toward(walk_blend, 1.0, delta * 4.0)  # no steady aim on a ladder
+	_sway_time += delta * TAU * 1.6
+	if _anim_state in LOCOMOTION:
+		if _anim_state != &"climb":
+			_anim_state = &"climb"
+			figure.play(&"climb", 0.1)
+		figure.anim.speed_scale = float(absi(v))
+	if not climbing and _anim_state == &"climb":
+		figure.anim.speed_scale = 1.0
+		_anim_state = &"idle"
+		figure.play(&"idle", 0.12)
+	return climbing
+
+
+## At the top of a ladder with nothing underfoot: steps sideways onto the
+## nearest floor at that height (e.g. a platform beside the ladder).
+func _step_off_ladder() -> void:
+	var y := global_position.y
+	if absf(_surface_below(global_position) - y) < step_height * _scale() + 4.0:
+		return
+	var reach := _ladder.size.x * 0.5 + body_width * _scale()
+	for d in [1.0, -1.0, 2.0, -2.0]:
+		var x: float = _ladder.get_center().x + d * reach * 0.75
+		var at := Vector2(x, y)
+		if absf(_surface_below(at) - y) < step_height * _scale() + 4.0 and not _blocked_at(at):
+			global_position.x = x
+			return
+
+
 func _update_walk(delta: float) -> void:
+	var can_climb_now := can_move and active and not dead and control == Controller.HUMAN
+	if _update_climb(delta, can_climb_now):
+		return
 	var x := 0.0
 	var sprint := false
 	var can_control := can_move and active and not dead and control == Controller.HUMAN
@@ -540,7 +636,7 @@ func _update_walk(delta: float) -> void:
 			figure.play(want, 0.05 if want == &"slide" else (0.08 if want == &"jump" else 0.12))
 
 
-const LOCOMOTION := [&"idle", &"walk", &"jump", &"crouch", &"crouch_walk", &"slide"]
+const LOCOMOTION := [&"idle", &"walk", &"jump", &"crouch", &"crouch_walk", &"slide", &"climb"]
 
 
 func _locomotion_anim() -> StringName:

@@ -13,6 +13,11 @@ extends Node2D
 ## Distance between the archers on the Warehouse level.
 @export var warehouse_min_distance := 1100.0
 @export var warehouse_max_distance := 1400.0
+## Warehouse walkways: deck height above the floor, how far past each
+## archer's start they reach toward the middle, and the ladder's gap from the wall.
+@export var platform_height := 280.0
+@export var platform_reach := 230.0
+@export var ladder_wall_gap := 16.0
 ## How far each archer may walk from their starting spot.
 @export var walk_range := 300.0
 @export var max_wind := 160.0
@@ -214,6 +219,30 @@ func _build_warehouse() -> void:
 			width = size
 	for i in 2:
 		_add_crate(Vector2(randf_range(x1 + 300.0, x2 - 300.0), floor_y), 48.0)
+	# A raised walkway over each archer, reached by a ladder at the back wall,
+	# with a few boxes on it.
+	var inner := hall.inner_range(0.0)
+	for side: float in [-1.0, 1.0]:
+		var wall_x: float = inner.x if side < 0 else inner.y
+		var ladder_x := wall_x - side * (ladder_wall_gap + 20.0)
+		var near := ladder_x - side * 24.0
+		var far := (x1 if side < 0 else x2) - side * platform_reach
+		var deck := PlatformDeck.new()
+		deck.name = "Platform%s" % ("L" if side < 0 else "R")
+		deck.width = absf(far - near)
+		deck.post_length = platform_height
+		deck.position = Vector2((near + far) * 0.5, floor_y - platform_height)
+		add_child(deck)
+		move_child(deck, archers[0].get_index())
+		var ladder := Ladder.new()
+		ladder.name = "Ladder%s" % ("L" if side < 0 else "R")
+		ladder.height = platform_height
+		ladder.position = Vector2(ladder_x, floor_y)
+		add_child(ladder)
+		move_child(ladder, deck.get_index())
+		var top := floor_y - platform_height
+		_add_crate(Vector2(far + side * randf_range(30.0, 50.0), top), 48.0)
+		_add_crate(Vector2(lerpf(near, far, randf_range(0.4, 0.6)), top), [48.0, 64.0].pick_random())
 	var r := hall.inner_range(40.0)
 	for i in 2:
 		var a := archers[i]

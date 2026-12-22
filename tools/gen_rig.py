@@ -131,6 +131,15 @@ anims = [
      ("ShinFront","rotation",[(0,0.05)]),
      ("ThighBack","rotation",[(0,3.93)]),
      ("ShinBack","rotation",[(0,3.85)])]),
+ # Climb: knees lift in turn as if stepping up rungs, body upright.
+ ("Animation_climb","climb",0.7,True,[
+     ("Pelvis","position",[(0,(0,-70)),(0.175,(0,-74)),(0.35,(0,-70)),(0.525,(0,-74)),(0.7,(0,-70))]),
+     ("Spine","rotation",[(0,0.0)]),
+     ("Neck","rotation",[(0,-0.15)]),
+     ("ThighFront","rotation",[(0,2.2),(0.35,3.1),(0.7,2.2)]),
+     ("ShinFront","rotation",[(0,1.6),(0.35,0.1),(0.7,1.6)]),
+     ("ThighBack","rotation",[(0,3.1),(0.35,2.2),(0.7,3.1)]),
+     ("ShinBack","rotation",[(0,0.1),(0.35,1.6),(0.7,0.1)])]),
  ("Animation_hit","hit",0.45,False,[("Spine","rotation",[(0,0.0),(0.08,-0.32),(0.45,0.0)]),
                                    ("Neck","rotation",[(0,0.0),(0.08,-0.3),(0.45,0.0)])]),
  ("Animation_die","die",1.3,False,[
