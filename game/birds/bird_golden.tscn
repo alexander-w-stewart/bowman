@@ -1,0 +1,11 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://game/birds/bird.tscn" id="1_base"]
+
+[node name="Golden" instance=ExtResource("1_base")]
+speed = 330.0
+points = 500
+flight = 2
+amplitude = 60.0
+color = Color(0.85, 0.62, 0.05, 1)
+beak_color = Color(0.85, 0.25, 0.1, 1)

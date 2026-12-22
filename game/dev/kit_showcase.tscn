@@ -1,0 +1,63 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://game/dev/kit_showcase.gd" id="1_show"]
+[ext_resource type="Script" path="res://game/world/backdrop.gd" id="2_backdrop"]
+[ext_resource type="Script" path="res://game/world/ground.gd" id="3_ground"]
+[ext_resource type="PackedScene" path="res://stickkit/archer/archer.tscn" id="4_archer"]
+[ext_resource type="PackedScene" path="res://stickkit/rig/stick_figure.tscn" id="5_fig"]
+[ext_resource type="PackedScene" path="res://game/birds/bird.tscn" id="6_bird"]
+[ext_resource type="PackedScene" path="res://game/birds/bird_swift.tscn" id="7_swift"]
+[ext_resource type="PackedScene" path="res://game/birds/bird_goose.tscn" id="8_goose"]
+[ext_resource type="PackedScene" path="res://game/birds/bird_golden.tscn" id="9_golden"]
+
+[node name="KitShowcase" type="Node2D"]
+script = ExtResource("1_show")
+
+[node name="Backdrop" type="Node2D" parent="."]
+script = ExtResource("2_backdrop")
+
+[node name="Ground" type="StaticBody2D" parent="."]
+script = ExtResource("3_ground")
+surface = PackedVector2Array(-400, 1000, 2320, 1000)
+
+[node name="Archer" parent="." instance=ExtResource("4_archer")]
+position = Vector2(330, 1002)
+scale = Vector2(3, 3)
+control = 1
+
+[node name="Figure" parent="." instance=ExtResource("5_fig")]
+position = Vector2(1000, 1002)
+scale = Vector2(3, 3)
+accent_color = Color(0.2, 0.6, 0.3, 1)
+
+[node name="AnimLabel" type="Label" parent="."]
+offset_left = 850.0
+offset_top = 1010.0
+offset_right = 1150.0
+offset_bottom = 1060.0
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+horizontal_alignment = 1
+
+[node name="Birds" type="Node2D" parent="."]
+
+[node name="Bird" parent="Birds" instance=ExtResource("6_bird")]
+position = Vector2(1350, 650)
+scale = Vector2(2.5, 2.5)
+flight = 0
+
+[node name="Swift" parent="Birds" instance=ExtResource("7_swift")]
+position = Vector2(1550, 650)
+scale = Vector2(2.5, 2.5)
+
+[node name="Goose" parent="Birds" instance=ExtResource("8_goose")]
+position = Vector2(1760, 650)
+scale = Vector2(2.5, 2.5)
+flight = 0
+
+[node name="Golden" parent="Birds" instance=ExtResource("9_golden")]
+position = Vector2(1550, 820)
+scale = Vector2(2.5, 2.5)
+flight = 0
+
+[node name="Camera" type="Camera2D" parent="."]
+position = Vector2(960, 540)

@@ -1,0 +1,153 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://stickkit/rig/stick_figure.gd" id="1_fig"]
+[ext_resource type="AnimationLibrary" path="res://stickkit/rig/stick_animations.tres" id="2_anims"]
+[ext_resource type="Script" path="res://stickkit/components/hurtbox.gd" id="3_hurt"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_head"]
+radius = 15.0
+
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_body"]
+radius = 11.0
+height = 62.0
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_legs"]
+size = Vector2(72, 40)
+
+[node name="StickFigure" type="Node2D"]
+script = ExtResource("1_fig")
+
+[node name="Skeleton2D" type="Skeleton2D" parent="."]
+
+[node name="Pelvis" type="Bone2D" parent="Skeleton2D"]
+position = Vector2(0, -70)
+rotation = -1.5708
+rest = Transform2D(0, -1, 1, 0, 0, -70)
+auto_calculate_length_and_angle = false
+length = 1
+bone_angle = 0.0
+
+[node name="ThighBack" type="Bone2D" parent="Skeleton2D/Pelvis"]
+position = Vector2(0, 0)
+rotation = 3.4034
+rest = Transform2D(-0.9659, -0.2588, 0.2588, -0.9659, 0, 0)
+auto_calculate_length_and_angle = false
+length = 36
+bone_angle = 0.0
+
+[node name="ShinBack" type="Bone2D" parent="Skeleton2D/Pelvis/ThighBack"]
+position = Vector2(36, 0)
+rest = Transform2D(1, 0, 0, 1, 36, 0)
+auto_calculate_length_and_angle = false
+length = 37
+bone_angle = 0.0
+
+[node name="Spine" type="Bone2D" parent="Skeleton2D/Pelvis"]
+position = Vector2(0, 0)
+rest = Transform2D(1, 0, 0, 1, 0, 0)
+auto_calculate_length_and_angle = false
+length = 48
+bone_angle = 0.0
+
+[node name="UpperArmBack" type="Bone2D" parent="Skeleton2D/Pelvis/Spine"]
+position = Vector2(42, 0)
+rotation = 2.7925
+rest = Transform2D(-0.9397, 0.342, -0.342, -0.9397, 42, 0)
+auto_calculate_length_and_angle = false
+length = 27
+bone_angle = 0.0
+
+[node name="ForearmBack" type="Bone2D" parent="Skeleton2D/Pelvis/Spine/UpperArmBack"]
+position = Vector2(27, 0)
+rotation = -0.3491
+rest = Transform2D(0.9397, -0.342, 0.342, 0.9397, 27, 0)
+auto_calculate_length_and_angle = false
+length = 25
+bone_angle = 0.0
+
+[node name="Neck" type="Bone2D" parent="Skeleton2D/Pelvis/Spine"]
+position = Vector2(48, 0)
+rest = Transform2D(1, 0, 0, 1, 48, 0)
+auto_calculate_length_and_angle = false
+length = 8
+bone_angle = 0.0
+
+[node name="Head" type="Bone2D" parent="Skeleton2D/Pelvis/Spine/Neck"]
+position = Vector2(8, 0)
+rest = Transform2D(1, 0, 0, 1, 8, 0)
+auto_calculate_length_and_angle = false
+length = 28
+bone_angle = 0.0
+
+[node name="UpperArmFront" type="Bone2D" parent="Skeleton2D/Pelvis/Spine"]
+position = Vector2(42, 0)
+rotation = 3.4907
+rest = Transform2D(-0.9397, -0.342, 0.342, -0.9397, 42, 0)
+auto_calculate_length_and_angle = false
+length = 27
+bone_angle = 0.0
+
+[node name="ForearmFront" type="Bone2D" parent="Skeleton2D/Pelvis/Spine/UpperArmFront"]
+position = Vector2(27, 0)
+rotation = 0.3491
+rest = Transform2D(0.9397, 0.342, -0.342, 0.9397, 27, 0)
+auto_calculate_length_and_angle = false
+length = 25
+bone_angle = 0.0
+
+[node name="ThighFront" type="Bone2D" parent="Skeleton2D/Pelvis"]
+position = Vector2(0, 0)
+rotation = 2.8798
+rest = Transform2D(-0.9659, 0.2588, -0.2588, -0.9659, 0, 0)
+auto_calculate_length_and_angle = false
+length = 36
+bone_angle = 0.0
+
+[node name="ShinFront" type="Bone2D" parent="Skeleton2D/Pelvis/ThighFront"]
+position = Vector2(36, 0)
+rest = Transform2D(1, 0, 0, 1, 36, 0)
+auto_calculate_length_and_angle = false
+length = 37
+bone_angle = 0.0
+
+[node name="HeadHurtbox" type="Area2D" parent="Skeleton2D/Pelvis/Spine/Neck/Head"]
+collision_layer = 2
+collision_mask = 0
+monitoring = false
+script = ExtResource("3_hurt")
+damage_multiplier = 2.0
+part = &"head"
+
+[node name="Shape" type="CollisionShape2D" parent="Skeleton2D/Pelvis/Spine/Neck/Head/HeadHurtbox"]
+position = Vector2(14, 0)
+shape = SubResource("CircleShape2D_head")
+
+[node name="BodyHurtbox" type="Area2D" parent="Skeleton2D/Pelvis/Spine"]
+collision_layer = 2
+collision_mask = 0
+monitoring = false
+script = ExtResource("3_hurt")
+damage_multiplier = 1.0
+part = &"body"
+
+[node name="Shape" type="CollisionShape2D" parent="Skeleton2D/Pelvis/Spine/BodyHurtbox"]
+position = Vector2(26, 0)
+rotation = 1.5708
+shape = SubResource("CapsuleShape2D_body")
+
+[node name="LegsHurtbox" type="Area2D" parent="Skeleton2D/Pelvis"]
+collision_layer = 2
+collision_mask = 0
+monitoring = false
+script = ExtResource("3_hurt")
+damage_multiplier = 0.6
+part = &"legs"
+
+[node name="Shape" type="CollisionShape2D" parent="Skeleton2D/Pelvis/LegsHurtbox"]
+position = Vector2(-36, 0)
+shape = SubResource("RectangleShape2D_legs")
+
+[node name="AnimationPlayer" type="AnimationPlayer" parent="."]
+libraries = {
+&"": ExtResource("2_anims")
+}

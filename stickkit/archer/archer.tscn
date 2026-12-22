@@ -1,0 +1,39 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://stickkit/archer/archer.gd" id="1_archer"]
+[ext_resource type="PackedScene" path="res://stickkit/rig/stick_figure.tscn" id="2_fig"]
+[ext_resource type="PackedScene" path="res://stickkit/weapons/bow.tscn" id="3_bow"]
+[ext_resource type="Script" path="res://stickkit/components/aim_controller.gd" id="4_aim"]
+[ext_resource type="Script" path="res://stickkit/ai/ai_shooter.gd" id="5_ai"]
+[ext_resource type="Script" path="res://stickkit/components/health.gd" id="6_health"]
+[ext_resource type="Script" path="res://stickkit/components/trajectory_preview.gd" id="7_preview"]
+
+[sub_resource type="Gradient" id="Gradient_preview"]
+colors = PackedColorArray(1, 1, 1, 0.85, 1, 1, 1, 0)
+
+[node name="Archer" type="Node2D"]
+process_priority = 10
+script = ExtResource("1_archer")
+
+[node name="StickFigure" parent="." instance=ExtResource("2_fig")]
+
+[node name="Bow" parent="." instance=ExtResource("3_bow")]
+position = Vector2(38, -95)
+rotation = 0.9
+
+[node name="AimController" type="Node" parent="."]
+script = ExtResource("4_aim")
+
+[node name="AIShooter" type="Node" parent="."]
+script = ExtResource("5_ai")
+
+[node name="Health" type="Node" parent="."]
+script = ExtResource("6_health")
+
+[node name="TrajectoryPreview" type="Line2D" parent="."]
+width = 5.0
+gradient = SubResource("Gradient_preview")
+joint_mode = 2
+begin_cap_mode = 2
+end_cap_mode = 2
+script = ExtResource("7_preview")

@@ -1,0 +1,231 @@
+@tool
+class_name Archer
+extends Node2D
+## A stick figure with a bow, ready to play: a human (AimController) or the
+## computer (AIShooter) aims, the arms follow by IK, the bow draws and fires.
+##
+## The game decides when it may shoot with set_active(), and asks an AI archer
+## to shoot with ai_take_shot(). Everything visual is editable on the child
+## StickFigure and Bow; the exports here are shortcuts for the common ones.
+
+signal fired(arrow: Arrow)
+## The arrow landed, hit something or left the world.
+signal arrow_finished(arrow: Arrow)
+signal damaged(amount: float, source: Node)
+signal died
+
+enum Controller { HUMAN, AI, NONE }
+
+@export var control: Controller = Controller.HUMAN:
+	set(v):
+		control = v
+		_sync_control()
+@export_enum("Left:-1", "Right:1") var facing: int = 1:
+	set(v):
+		facing = -1 if v < 0 else 1
+		if figure:
+			figure.facing = facing
+@export var body_color := Color(0.08, 0.08, 0.1):
+	set(v):
+		body_color = v
+		if figure:
+			figure.line_color = v
+@export var team_color := Color(0.85, 0.2, 0.2):
+	set(v):
+		team_color = v
+		if figure:
+			figure.accent_color = v
+
+@export_group("Shooting")
+## Seconds after a shot before the next arrow is nocked.
+@export var reload_time := 0.35
+## Distance from shoulder to the bow grip when aiming.
+@export var arm_reach := 48.0
+## Where the bow points while not aiming (degrees below horizontal).
+@export var rest_angle_deg := 55.0
+@export var show_trajectory := true
+## How quickly the arms follow the aim (higher = snappier).
+@export var aim_follow_speed := 18.0
+
+var figure: StickFigure
+var bow: Bow
+var aim: AimController
+var ai: AIShooter
+var health: HealthComponent
+var preview: TrajectoryPreview
+
+var active := false
+var dead := false
+var ik_enabled := true
+var _aiming := false
+var _target_dir := Vector2.RIGHT
+var _cur_dir := Vector2.RIGHT
+var _target_draw := 0.0
+var _reload_left := 0.0
+var _power := 0.0
+
+
+func _ready() -> void:
+	figure = $StickFigure
+	bow = $Bow
+	aim = $AimController
+	ai = $AIShooter
+	health = $Health
+	preview = $TrajectoryPreview
+	figure.facing = facing
+	figure.line_color = body_color
+	figure.accent_color = team_color
+	if Engine.is_editor_hint():
+		return
+	_cur_dir = _rest_dir()
+	_target_dir = _cur_dir
+	aim.anchor = self
+	for src in [aim, ai]:
+		src.aim_started.connect(_on_aim_started)
+		src.aim_changed.connect(_on_aim_changed)
+		src.aim_released.connect(_on_aim_released)
+		src.aim_cancelled.connect(_on_aim_cancelled)
+	health.damaged.connect(_on_damaged)
+	health.died.connect(_on_died)
+	_sync_control()
+
+
+func _sync_control() -> void:
+	if aim and not Engine.is_editor_hint():
+		aim.enabled = active and control == Controller.HUMAN and not dead
+
+
+## Allows or forbids shooting (for turns, pauses, game over).
+func set_active(value: bool) -> void:
+	active = value
+	if not value:
+		if ai:
+			ai.cancel()
+		_aiming = false
+		_target_draw = 0.0
+	_sync_control()
+
+
+## Asks the AI to shoot at a global position (only if control is AI).
+func ai_take_shot(target: Vector2) -> void:
+	if control != Controller.AI or dead:
+		return
+	ai.take_shot(launch_point, target, bow.min_speed, bow.max_speed, bow.gravity, Arrow.world_wind, facing)
+
+
+## Where an arrow's tip starts for a given aim direction.
+func launch_point(direction: Vector2) -> Vector2:
+	return figure.bone_origin(&"UpperArmFront") + direction.normalized() * (arm_reach + 18.0) * _scale()
+
+
+## A good point to aim at on this archer (the chest).
+func aim_point() -> Vector2:
+	return figure.bone_origin(&"Spine").lerp(figure.bone_tip(&"Spine"), 0.6)
+
+
+func hurtbox_rids() -> Array[RID]:
+	var rids: Array[RID] = []
+	for hb in find_children("*", "Hurtbox", true, false):
+		rids.append((hb as Hurtbox).get_rid())
+	return rids
+
+
+func play_celebrate() -> void:
+	set_active(false)
+	ik_enabled = false
+	bow.nocked = false
+	figure.play(&"celebrate")
+
+
+func _scale() -> float:
+	return absf(global_scale.y)
+
+
+func _rest_dir() -> Vector2:
+	var a := deg_to_rad(rest_angle_deg)
+	return Vector2(cos(a) * facing, sin(a))
+
+
+func _on_aim_started() -> void:
+	if not active or dead:
+		return
+	_aiming = true
+
+
+func _on_aim_changed(direction: Vector2, power: float) -> void:
+	if not _aiming:
+		return
+	_target_dir = direction.normalized()
+	_target_draw = power
+	_power = power
+
+
+func _on_aim_released(direction: Vector2, power: float) -> void:
+	_aiming = false
+	_target_draw = 0.0
+	if not active or dead or _reload_left > 0.0:
+		return
+	_cur_dir = direction.normalized()
+	_update_pose()
+	var arrow := bow.fire(direction, power, launch_point(direction), self, hurtbox_rids())
+	if arrow == null:
+		return
+	arrow.finished.connect(func(a: Arrow) -> void: arrow_finished.emit(a))
+	_reload_left = reload_time
+	bow.nocked = false
+	fired.emit(arrow)
+
+
+func _on_aim_cancelled() -> void:
+	_aiming = false
+	_target_draw = 0.0
+
+
+func _on_damaged(amount: float, source: Node) -> void:
+	if not health.is_dead():
+		figure.play(&"hit")
+		figure.anim.queue(&"idle")
+	damaged.emit(amount, source)
+
+
+func _on_died(_source: Node) -> void:
+	dead = true
+	set_active(false)
+	ik_enabled = false
+	preview.clear_path()
+	figure.play(&"die", 0.05)
+	died.emit()
+
+
+func _process(delta: float) -> void:
+	if Engine.is_editor_hint():
+		return
+	if _reload_left > 0.0:
+		_reload_left -= delta
+		if _reload_left <= 0.0 and not dead:
+			bow.nocked = true
+	if not _aiming:
+		_target_dir = _rest_dir()
+	var k := 1.0 - exp(-aim_follow_speed * delta)
+	_cur_dir = Vector2.from_angle(lerp_angle(_cur_dir.angle(), _target_dir.angle(), k))
+	bow.draw_amount = lerpf(bow.draw_amount, _target_draw if _aiming else 0.0, minf(1.0, k * 1.5))
+	_update_pose()
+	if _aiming and show_trajectory and control == Controller.HUMAN and _power > 0.02:
+		preview.show_path(launch_point(_cur_dir), _cur_dir * bow.speed_for(_power), bow.gravity, Arrow.world_wind)
+	else:
+		preview.clear_path()
+
+
+func _update_pose() -> void:
+	if ik_enabled:
+		var shoulder := figure.bone_origin(&"UpperArmFront")
+		var grip := shoulder + _cur_dir * arm_reach * _scale()
+		figure.solve_two_bone_ik(&"UpperArmFront", &"ForearmFront", grip, 1.0)
+		var hand := figure.bone_tip(&"ForearmFront")
+		bow.global_position = hand
+		bow.global_rotation = _cur_dir.angle()
+		figure.solve_two_bone_ik(&"UpperArmBack", &"ForearmBack", bow.nock_global(), -1.0)
+	else:
+		bow.global_position = figure.bone_tip(&"ForearmFront")
+		var along := figure.bone_tip(&"ForearmFront") - figure.bone_origin(&"ForearmFront")
+		bow.global_rotation = along.angle()

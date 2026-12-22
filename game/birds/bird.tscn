@@ -1,0 +1,25 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://game/birds/bird.gd" id="1_bird"]
+[ext_resource type="Script" path="res://stickkit/components/health.gd" id="2_health"]
+[ext_resource type="Script" path="res://stickkit/components/hurtbox.gd" id="3_hurt"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_bird"]
+radius = 24.0
+
+[node name="Bird" type="Node2D"]
+script = ExtResource("1_bird")
+
+[node name="Health" type="Node" parent="."]
+script = ExtResource("2_health")
+max_hp = 1.0
+
+[node name="Hurtbox" type="Area2D" parent="."]
+collision_layer = 4
+collision_mask = 0
+monitoring = false
+script = ExtResource("3_hurt")
+
+[node name="Shape" type="CollisionShape2D" parent="Hurtbox"]
+position = Vector2(0, -4)
+shape = SubResource("CircleShape2D_bird")

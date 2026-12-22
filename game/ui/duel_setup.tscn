@@ -1,0 +1,117 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://game/ui/duel_setup.gd" id="1_setup"]
+[ext_resource type="Script" path="res://game/world/backdrop.gd" id="2_backdrop"]
+
+[node name="DuelSetup" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_setup")
+
+[node name="Backdrop" type="Node2D" parent="."]
+script = ExtResource("2_backdrop")
+
+[node name="Panel" type="PanelContainer" parent="."]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -380.0
+offset_top = -300.0
+offset_right = 380.0
+offset_bottom = 300.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="VBox" type="VBoxContainer" parent="Panel"]
+layout_mode = 2
+theme_override_constants/separation = 22
+
+[node name="Title" type="Label" parent="Panel/VBox"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 60
+text = "Duel"
+horizontal_alignment = 1
+
+[node name="Grid" type="GridContainer" parent="Panel/VBox"]
+layout_mode = 2
+theme_override_constants/h_separation = 30
+theme_override_constants/v_separation = 16
+columns = 2
+
+[node name="P1Label" type="Label" parent="Panel/VBox/Grid"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "Player 1 (left)"
+
+[node name="P1Option" type="OptionButton" parent="Panel/VBox/Grid"]
+unique_name_in_owner = true
+layout_mode = 2
+size_flags_horizontal = 3
+selected = 0
+item_count = 2
+popup/item_0/text = "Human"
+popup/item_0/id = 0
+popup/item_1/text = "Computer"
+popup/item_1/id = 1
+
+[node name="P2Label" type="Label" parent="Panel/VBox/Grid"]
+layout_mode = 2
+text = "Player 2 (right)"
+
+[node name="P2Option" type="OptionButton" parent="Panel/VBox/Grid"]
+unique_name_in_owner = true
+layout_mode = 2
+selected = 1
+item_count = 2
+popup/item_0/text = "Human"
+popup/item_0/id = 0
+popup/item_1/text = "Computer"
+popup/item_1/id = 1
+
+[node name="LevelLabel" type="Label" parent="Panel/VBox/Grid"]
+layout_mode = 2
+text = "Computer skill"
+
+[node name="LevelOption" type="OptionButton" parent="Panel/VBox/Grid"]
+unique_name_in_owner = true
+layout_mode = 2
+selected = 1
+item_count = 3
+popup/item_0/text = "Easy"
+popup/item_0/id = 0
+popup/item_1/text = "Normal"
+popup/item_1/id = 1
+popup/item_2/text = "Hard"
+popup/item_2/id = 2
+
+[node name="WindLabel" type="Label" parent="Panel/VBox/Grid"]
+layout_mode = 2
+text = "Wind"
+
+[node name="WindCheck" type="CheckButton" parent="Panel/VBox/Grid"]
+unique_name_in_owner = true
+layout_mode = 2
+button_pressed = true
+text = "On"
+
+[node name="Buttons" type="HBoxContainer" parent="Panel/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 24
+alignment = 1
+
+[node name="BackButton" type="Button" parent="Panel/VBox/Buttons"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Back"
+
+[node name="StartButton" type="Button" parent="Panel/VBox/Buttons"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Start"
