@@ -23,6 +23,7 @@ const UNSAVED_DUEL_KEYS := ["p1_device", "p2_device"]
 ## General settings, changed on the Settings screen and saved.
 var settings := {
 	"sprint_toggle": false,  # false = hold to sprint, true = press to toggle
+	"crouch_cone": 90.0,  # degrees around straight down where the left stick crouches
 }
 var hunt_best := 0
 var duel_wins := [0, 0]
@@ -99,6 +100,7 @@ func _on_node_added(node: Node) -> void:
 func _apply_to(node: Node) -> void:
 	if node is MoveInput:
 		node.sprint_toggle = settings.sprint_toggle
+		node.crouch_cone_deg = settings.crouch_cone
 
 
 ## Controller menu navigation: the d-pad and left stick move focus, A accepts,

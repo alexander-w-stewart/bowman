@@ -64,6 +64,10 @@ enum Controller { HUMAN, AI, NONE }
 ## Sprinting (Shift or clicking the left stick) multiplies walk_speed by this.
 ## No sprinting while the bow is drawn.
 @export_range(1.0, 3.0) var sprint_factor := 1.7
+## A human archer may crouch (S, down, left stick down): lower and harder to
+## hit, creeping at this fraction of walk_speed.
+@export var can_crouch := true
+@export_range(0.0, 1.0) var crouch_walk_factor := 0.35
 ## Optional ground to follow: any node with height_at(global_x) -> global_y,
 ## e.g. Bowman's Ground. Without one the archer walks on a flat line.
 @export var ground: Node
@@ -93,6 +97,7 @@ var move_min_x := -INF
 var move_max_x := INF
 var walking := false
 var sprinting := false
+var crouching := false
 var airborne := false
 var _vy := 0.0
 var _base_y := NAN
@@ -279,7 +284,7 @@ func _on_aim_cancelled() -> void:
 func _on_damaged(amount: float, source: Node) -> void:
 	if not health.is_dead():
 		figure.play(&"hit")
-		figure.anim.queue(&"idle")
+		figure.anim.queue(_anim_state if _anim_state in LOCOMOTION else &"idle")
 	damaged.emit(amount, source)
 
 
@@ -332,14 +337,20 @@ func _update_walk(delta: float) -> void:
 	var can_control := can_move and active and not dead and control == Controller.HUMAN
 	if can_control:
 		x = move.get_axis()
-		if _aiming:
+		crouching = can_crouch and not airborne and move.is_crouching()
+		if crouching:
+			x *= crouch_walk_factor
+		elif _aiming:
 			x *= aim_walk_factor
 		else:
 			sprint = move.is_sprinting()
+	else:
+		crouching = false
 	if not airborne:
 		_base_y = global_position.y if ground == null else NAN
 		if can_control and jump_speed > 0.0 and move.consume_jump():
 			airborne = true
+			crouching = false
 			_vy = -jump_speed * _scale()
 	var moving := absf(x) > 0.05
 	if moving:
@@ -365,7 +376,8 @@ func _update_walk(delta: float) -> void:
 		global_position.y = floor_y
 	if moving and not airborne:
 		# Play the walk cycle backwards when backpedalling.
-		figure.anim.speed_scale = (1.0 if signf(x) == float(facing) else -1.0) * maxf(0.5, absf(x)) \
+		var cycle := maxf(0.5, absf(x) / maxf(crouch_walk_factor, 0.01)) if crouching else maxf(0.5, absf(x))
+		figure.anim.speed_scale = (1.0 if signf(x) == float(facing) else -1.0) * cycle \
 				* (sprint_factor if sprint else 1.0)
 	walking = moving and not airborne
 	sprinting = walking and sprint
@@ -373,13 +385,24 @@ func _update_walk(delta: float) -> void:
 	var blend_target := 1.0 if airborne else (absf(x) if moving else 0.0)
 	walk_blend = move_toward(walk_blend, blend_target, delta * (4.0 if blend_target > walk_blend else 2.5))
 	_sway_time += delta * TAU * 1.6
-	if _anim_state in [&"idle", &"walk", &"jump"]:
-		var want := &"jump" if airborne else (&"walk" if walking else &"idle")
+	if _anim_state in LOCOMOTION:
+		var want := _locomotion_anim()
 		if want != _anim_state:
 			_anim_state = want
-			if want != &"walk":
+			if want != &"walk" and want != &"crouch_walk":
 				figure.anim.speed_scale = 1.0
 			figure.play(want, 0.08 if want == &"jump" else 0.12)
+
+
+const LOCOMOTION := [&"idle", &"walk", &"jump", &"crouch", &"crouch_walk"]
+
+
+func _locomotion_anim() -> StringName:
+	if airborne:
+		return &"jump"
+	if crouching:
+		return &"crouch_walk" if walking else &"crouch"
+	return &"walk" if walking else &"idle"
 
 
 func _floor_y() -> float:

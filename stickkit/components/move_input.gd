@@ -6,6 +6,9 @@ extends Node
 ## consume_jump() returns true once per jump press.
 ## is_sprinting(): Shift or the left-stick click. Held by default; with
 ## sprint_toggle a press turns sprint on until pressed again or you stop moving.
+## is_crouching(): S, the down arrow, d-pad down, or the left stick pushed down
+## within crouch_cone_deg of straight down (held). Pushing the stick down and a
+## little sideways crouches and creeps.
 
 @export var enabled := true
 @export var use_keyboard := true
@@ -24,12 +27,19 @@ extends Node
 ## false: sprint while the key / button is held. true: a press turns sprint on
 ## until it is pressed again or movement stops.
 @export var sprint_toggle := false
+@export var crouch_key: Key = KEY_S
+## Width of the cone around straight down in which the left stick crouches.
+## Wider is easier to trigger, but diagonal walking may crouch by accident.
+@export_range(10.0, 170.0) var crouch_cone_deg := 90.0
+## How far the stick must be pushed (0..1) to crouch.
+@export_range(0.1, 1.0) var crouch_stick_min := 0.5
 
 var _jump_was_down := false
 var _jump_buffer := 0.0
 var _sprint_was_down := false
 var _sprint_on := false
 var _sprint_moved := false
+var _crouch_stick := false
 
 
 func _ready() -> void:
@@ -62,6 +72,34 @@ func _process(delta: float) -> void:
 	else:
 		_sprint_on = false
 	_sprint_was_down = sd
+	# Once crouching with the stick, it may drift 8 degrees outside the cone.
+	_crouch_stick = _stick_in_crouch_cone(8.0 if _crouch_stick else 0.0)
+
+
+## True while the player asks to crouch.
+func is_crouching() -> bool:
+	if not enabled:
+		return false
+	if use_keyboard and Input.is_physical_key_pressed(crouch_key):
+		return true
+	if use_arrow_keys and Input.is_physical_key_pressed(KEY_DOWN):
+		return true
+	if use_joypad:
+		for d in _devices():
+			if Input.is_joy_button_pressed(d, JOY_BUTTON_DPAD_DOWN):
+				return true
+	return _crouch_stick
+
+
+func _stick_in_crouch_cone(slack_deg: float) -> bool:
+	if not use_joypad:
+		return false
+	for d in _devices():
+		var v := Vector2(Input.get_joy_axis(d, JOY_AXIS_LEFT_X), Input.get_joy_axis(d, JOY_AXIS_LEFT_Y))
+		if v.length() >= crouch_stick_min and v.y > 0.0 \
+				and rad_to_deg(absf(v.angle_to(Vector2.DOWN))) <= crouch_cone_deg * 0.5 + slack_deg:
+			return true
+	return false
 
 
 ## True while the player asks to sprint (see sprint_toggle).

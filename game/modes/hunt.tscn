@@ -92,7 +92,7 @@ grow_horizontal = 2
 grow_vertical = 0
 theme_override_colors/font_color = Color(0.96, 0.95, 0.9, 1)
 theme_override_font_sizes/font_size = 30
-text = "Walk with A/D or the left stick (Shift / click the stick to sprint), jump with Space or (A). Click, drag back and release to shoot  -  or pull the right stick back and let go"
+text = "Walk with A/D or the left stick (Shift / click the stick to sprint, S / stick down to crouch), jump with Space or (A). Click, drag back and release to shoot  -  or pull the right stick back and let go"
 horizontal_alignment = 1
 
 [node name="EndPanel" type="CenterContainer" parent="HUD"]
