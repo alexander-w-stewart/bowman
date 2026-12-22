@@ -416,7 +416,7 @@ tracks/6/keys = {
 
 [sub_resource type="Animation" id="Animation_crouch"]
 resource_name = "crouch"
-length = 0.15
+length = 0.18
 tracks/0/type = "value"
 tracks/0/imported = false
 tracks/0/enabled = true
@@ -424,10 +424,10 @@ tracks/0/path = NodePath("Skeleton2D/Pelvis:position")
 tracks/0/interp = 1
 tracks/0/loop_wrap = true
 tracks/0/keys = {
-"times": PackedFloat32Array(0, 0.15),
+"times": PackedFloat32Array(0, 0.18),
 "transitions": PackedFloat32Array(1, 1),
 "update": 0,
-"values": [Vector2(0, -70), Vector2(0, -54)]
+"values": [Vector2(0, -70), Vector2(0, -40)]
 }
 tracks/1/type = "value"
 tracks/1/imported = false
@@ -436,10 +436,10 @@ tracks/1/path = NodePath("Skeleton2D/Pelvis/Spine:rotation")
 tracks/1/interp = 2
 tracks/1/loop_wrap = true
 tracks/1/keys = {
-"times": PackedFloat32Array(0, 0.15),
+"times": PackedFloat32Array(0, 0.18),
 "transitions": PackedFloat32Array(1, 1),
 "update": 0,
-"values": [0.0, 0.25]
+"values": [0.0, 0.35]
 }
 tracks/2/type = "value"
 tracks/2/imported = false
@@ -448,10 +448,10 @@ tracks/2/path = NodePath("Skeleton2D/Pelvis/Spine/Neck:rotation")
 tracks/2/interp = 2
 tracks/2/loop_wrap = true
 tracks/2/keys = {
-"times": PackedFloat32Array(0, 0.15),
+"times": PackedFloat32Array(0, 0.18),
 "transitions": PackedFloat32Array(1, 1),
 "update": 0,
-"values": [0.0, -0.15]
+"values": [0.0, -0.25]
 }
 tracks/3/type = "value"
 tracks/3/imported = false
@@ -460,10 +460,10 @@ tracks/3/path = NodePath("Skeleton2D/Pelvis/ThighFront:rotation")
 tracks/3/interp = 2
 tracks/3/loop_wrap = true
 tracks/3/keys = {
-"times": PackedFloat32Array(0, 0.15),
+"times": PackedFloat32Array(0, 0.18),
 "transitions": PackedFloat32Array(1, 1),
 "update": 0,
-"values": [2.8798, 2.09]
+"values": [2.8798, 1.83]
 }
 tracks/4/type = "value"
 tracks/4/imported = false
@@ -472,10 +472,10 @@ tracks/4/path = NodePath("Skeleton2D/Pelvis/ThighFront/ShinFront:rotation")
 tracks/4/interp = 2
 tracks/4/loop_wrap = true
 tracks/4/keys = {
-"times": PackedFloat32Array(0, 0.15),
+"times": PackedFloat32Array(0, 0.18),
 "transitions": PackedFloat32Array(1, 1),
 "update": 0,
-"values": [0.0, 1.22]
+"values": [0.0, 1.9]
 }
 tracks/5/type = "value"
 tracks/5/imported = false
@@ -484,10 +484,10 @@ tracks/5/path = NodePath("Skeleton2D/Pelvis/ThighBack:rotation")
 tracks/5/interp = 2
 tracks/5/loop_wrap = true
 tracks/5/keys = {
-"times": PackedFloat32Array(0, 0.15),
+"times": PackedFloat32Array(0, 0.18),
 "transitions": PackedFloat32Array(1, 1),
 "update": 0,
-"values": [3.4034, 2.97]
+"values": [3.4034, 2.79]
 }
 tracks/6/type = "value"
 tracks/6/imported = false
@@ -496,10 +496,10 @@ tracks/6/path = NodePath("Skeleton2D/Pelvis/ThighBack/ShinBack:rotation")
 tracks/6/interp = 2
 tracks/6/loop_wrap = true
 tracks/6/keys = {
-"times": PackedFloat32Array(0, 0.15),
+"times": PackedFloat32Array(0, 0.18),
 "transitions": PackedFloat32Array(1, 1),
 "update": 0,
-"values": [0.0, 1.2]
+"values": [0.0, 1.75]
 }
 
 [sub_resource type="Animation" id="Animation_crouch_walk"]
@@ -516,7 +516,7 @@ tracks/0/keys = {
 "times": PackedFloat32Array(0, 0.2, 0.4, 0.6, 0.8),
 "transitions": PackedFloat32Array(1, 1, 1, 1, 1),
 "update": 0,
-"values": [Vector2(0, -54), Vector2(0, -51), Vector2(0, -54), Vector2(0, -51), Vector2(0, -54)]
+"values": [Vector2(0, -40), Vector2(0, -37), Vector2(0, -40), Vector2(0, -37), Vector2(0, -40)]
 }
 tracks/1/type = "value"
 tracks/1/imported = false
@@ -528,7 +528,7 @@ tracks/1/keys = {
 "times": PackedFloat32Array(0, 0.8),
 "transitions": PackedFloat32Array(1, 1),
 "update": 0,
-"values": [0.25, 0.25]
+"values": [0.35, 0.35]
 }
 tracks/2/type = "value"
 tracks/2/imported = false
@@ -540,7 +540,7 @@ tracks/2/keys = {
 "times": PackedFloat32Array(0),
 "transitions": PackedFloat32Array(1),
 "update": 0,
-"values": [-0.15]
+"values": [-0.25]
 }
 tracks/3/type = "value"
 tracks/3/imported = false
@@ -552,7 +552,7 @@ tracks/3/keys = {
 "times": PackedFloat32Array(0, 0.4, 0.8),
 "transitions": PackedFloat32Array(1, 1, 1),
 "update": 0,
-"values": [2.09, 2.3, 2.09]
+"values": [1.83, 2.0, 1.83]
 }
 tracks/4/type = "value"
 tracks/4/imported = false
@@ -564,7 +564,7 @@ tracks/4/keys = {
 "times": PackedFloat32Array(0, 0.2, 0.4, 0.8),
 "transitions": PackedFloat32Array(1, 1, 1, 1),
 "update": 0,
-"values": [1.22, 1.5, 1.47, 1.22]
+"values": [1.9, 2.15, 1.97, 1.9]
 }
 tracks/5/type = "value"
 tracks/5/imported = false
@@ -576,7 +576,7 @@ tracks/5/keys = {
 "times": PackedFloat32Array(0, 0.4, 0.8),
 "transitions": PackedFloat32Array(1, 1, 1),
 "update": 0,
-"values": [2.97, 2.72, 2.97]
+"values": [2.79, 2.65, 2.79]
 }
 tracks/6/type = "value"
 tracks/6/imported = false
@@ -588,7 +588,7 @@ tracks/6/keys = {
 "times": PackedFloat32Array(0, 0.4, 0.6, 0.8),
 "transitions": PackedFloat32Array(1, 1, 1, 1),
 "update": 0,
-"values": [1.2, 1.35, 1.5, 1.2]
+"values": [1.75, 1.84, 1.95, 1.75]
 }
 
 [sub_resource type="Animation" id="Animation_hit"]

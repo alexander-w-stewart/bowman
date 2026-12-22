@@ -9,7 +9,7 @@
 - **Controller:** pull the right stick back to aim and draw, let it spring back to shoot (or press RT). B cancels.
 - **Draw time:** the bow takes 0.6 s to come to full draw. Releasing sooner still shoots in the aimed direction but weaker: the shot has exactly the power the bow shows, down to 30% for an instant shot.
 - **Sprint:** Shift, or the left-stick click. 1.7× walking speed; not while the bow is drawn. Settings (main menu) chooses Hold (default: sprint while held) or Toggle (a press turns it on until pressed again or you stop).
-- **Crouch:** hold S / down, d-pad down, or push the left stick down. Lower, so arrows aimed at your head can fly over; you creep at 35 % speed (stick down and a little sideways). Settings sets the stick's crouch cone: Narrow 45°, Normal 90° (default), Wide 135°.
+- **Crouch:** (a low half-kneel, back knee almost on the ground) hold S / down, d-pad down, or push the left stick down. Lower, so arrows aimed at your head can fly over; you creep at 35 % speed (stick down and a little sideways). Settings sets the stick's crouch cone: Narrow 45°, Normal 90° (default), Wide 135°.
 - **Jump:** Space, or A on a controller. You can shoot in the air, but it counts as moving flat out for accuracy.
 - **Walk:** A/D (or the arrow keys) on the keyboard, the left stick or d-pad on a controller. You can walk while drawing, but slower, and the bow sways: a shot loosed on the move leaves along the sway plus a little random spread, so stand still for the best accuracy. In Duel you can walk up to 300 px either side of your starting spot.
 - No trajectory preview: judge the shot yourself.

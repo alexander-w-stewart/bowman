@@ -103,23 +103,24 @@ anims = [
      ("ShinFront","rotation",[(0,0.0),(0.2,1.3)]),
      ("ThighBack","rotation",[(0,R("ThighBack")),(0.2,3.0)]),
      ("ShinBack","rotation",[(0,0.0),(0.2,1.0)])]),
- # Crouch: pelvis down to -54, front knee forward, back knee low, feet on the ground.
- ("Animation_crouch","crouch",0.15,False,[
-     ("Pelvis","position",[(0,(0,-70)),(0.15,(0,-54))]),
-     ("Spine","rotation",[(0,0.0),(0.15,0.25)]),
-     ("Neck","rotation",[(0,0.0),(0.15,-0.15)]),
-     ("ThighFront","rotation",[(0,R("ThighFront")),(0.15,2.09)]),
-     ("ShinFront","rotation",[(0,0.0),(0.15,1.22)]),
-     ("ThighBack","rotation",[(0,R("ThighBack")),(0.15,2.97)]),
-     ("ShinBack","rotation",[(0,0.0),(0.15,1.2)])]),
+ # Crouch: pelvis down to -40, front knee forward, back knee almost on the
+ # ground, feet on the ground (thigh 36 + shin 37).
+ ("Animation_crouch","crouch",0.18,False,[
+     ("Pelvis","position",[(0,(0,-70)),(0.18,(0,-40))]),
+     ("Spine","rotation",[(0,0.0),(0.18,0.35)]),
+     ("Neck","rotation",[(0,0.0),(0.18,-0.25)]),
+     ("ThighFront","rotation",[(0,R("ThighFront")),(0.18,1.83)]),
+     ("ShinFront","rotation",[(0,0.0),(0.18,1.9)]),
+     ("ThighBack","rotation",[(0,R("ThighBack")),(0.18,2.79)]),
+     ("ShinBack","rotation",[(0,0.0),(0.18,1.75)])]),
  ("Animation_crouch_walk","crouch_walk",0.8,True,[
-     ("Pelvis","position",[(0,(0,-54)),(0.2,(0,-51)),(0.4,(0,-54)),(0.6,(0,-51)),(0.8,(0,-54))]),
-     ("Spine","rotation",[(0,0.25),(0.8,0.25)]),
-     ("Neck","rotation",[(0,-0.15)]),
-     ("ThighFront","rotation",[(0,2.09),(0.4,2.3),(0.8,2.09)]),
-     ("ShinFront","rotation",[(0,1.22),(0.2,1.5),(0.4,1.47),(0.8,1.22)]),
-     ("ThighBack","rotation",[(0,2.97),(0.4,2.72),(0.8,2.97)]),
-     ("ShinBack","rotation",[(0,1.2),(0.4,1.35),(0.6,1.5),(0.8,1.2)])]),
+     ("Pelvis","position",[(0,(0,-40)),(0.2,(0,-37)),(0.4,(0,-40)),(0.6,(0,-37)),(0.8,(0,-40))]),
+     ("Spine","rotation",[(0,0.35),(0.8,0.35)]),
+     ("Neck","rotation",[(0,-0.25)]),
+     ("ThighFront","rotation",[(0,1.83),(0.4,2.0),(0.8,1.83)]),
+     ("ShinFront","rotation",[(0,1.9),(0.2,2.15),(0.4,1.97),(0.8,1.9)]),
+     ("ThighBack","rotation",[(0,2.79),(0.4,2.65),(0.8,2.79)]),
+     ("ShinBack","rotation",[(0,1.75),(0.4,1.84),(0.6,1.95),(0.8,1.75)])]),
  ("Animation_hit","hit",0.45,False,[("Spine","rotation",[(0,0.0),(0.08,-0.32),(0.45,0.0)]),
                                    ("Neck","rotation",[(0,0.0),(0.08,-0.3),(0.45,0.0)])]),
  ("Animation_die","die",1.3,False,[

@@ -43,6 +43,8 @@ enum Controller { HUMAN, AI, NONE }
 @export var arm_reach := 48.0
 ## Where the bow points while not aiming (degrees below horizontal).
 @export var rest_angle_deg := 55.0
+## Rest angle while crouching (flatter, so the arrow clears the ground).
+@export var crouch_rest_angle_deg := 25.0
 ## Draw the predicted arrow path while a human aims.
 @export var show_trajectory := false
 ## How quickly the arms follow the aim (higher = snappier).
@@ -217,7 +219,7 @@ func _scale() -> float:
 
 
 func _rest_dir() -> Vector2:
-	var a := deg_to_rad(rest_angle_deg)
+	var a := deg_to_rad(crouch_rest_angle_deg if crouching else rest_angle_deg)
 	return Vector2(cos(a) * facing, sin(a))
 
 
