@@ -4,7 +4,7 @@ extends Node2D
 ## Waves in front of the ships' hulls: a band of water from `level` down,
 ## with a rolling crest. Purely visual. Origin x = middle; y = water line.
 
-@export var width := 5000.0
+@export var width := 9000.0
 @export var depth := 1600.0
 @export var water := Color(0.18, 0.42, 0.62, 0.95)
 @export var foam := Color(0.85, 0.94, 0.98)

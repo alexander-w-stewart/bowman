@@ -30,6 +30,7 @@ const UNSAVED_DUEL_KEYS := ["p1_device", "p2_device"]
 var settings := {
 	"sprint_toggle": false,  # false = hold to sprint, true = press to toggle
 	"crouch_cone": 90.0,  # degrees around straight down where the left stick crouches
+	"fullscreen": false,
 	"moon": false,  # the secret Moon level has been found
 }
 var hunt_best := 0
@@ -49,6 +50,7 @@ func _ready() -> void:
 	_add_action(&"pause", [_key(KEY_ESCAPE), _key(KEY_P), _joy(JOY_BUTTON_START)])
 	_add_controller_ui()
 	_load()
+	_apply_fullscreen()
 	get_tree().node_added.connect(_on_node_added)
 	# Command-line shortcuts for testing, after "--":  --duel-ai  --hunt
 	var args := OS.get_cmdline_user_args()
@@ -84,6 +86,14 @@ func open_lobby(mode: StringName) -> void:
 ## How many levels the lobby offers (the Moon only once found).
 func duel_level_count() -> int:
 	return DUEL_LEVELS.size() if settings.moon else DUEL_LEVELS.size() - 1
+
+
+## Picks a random duel level, never the current one, and starts it with the
+## same players and options.
+func goto_random_duel() -> void:
+	var choices := range(duel_level_count()).filter(func(i: int) -> bool: return i != duel.level)
+	duel.level = choices.pick_random()
+	goto(DUEL)
 
 
 func goto(path: String) -> void:
@@ -125,10 +135,22 @@ func save_settings() -> void:
 	_save()
 
 
-## Applies the settings to everything already in the scene tree.
+## Applies the settings to the window and everything already in the scene tree.
 func apply_settings() -> void:
+	_apply_fullscreen()
 	for n in get_tree().root.find_children("*", "MoveInput", true, false):
 		_apply_to(n)
+
+
+func _apply_fullscreen() -> void:
+	# Leave the window alone if it already matches (e.g. maximized), and when
+	# the game runs inside the editor's Game tab, which cannot go full screen.
+	if DisplayServer.get_name() == "headless" or Engine.is_embedded_in_editor():
+		return
+	var win := get_window()
+	var is_full := win.mode in [Window.MODE_FULLSCREEN, Window.MODE_EXCLUSIVE_FULLSCREEN]
+	if is_full != settings.fullscreen:
+		win.mode = Window.MODE_FULLSCREEN if settings.fullscreen else Window.MODE_WINDOWED
 
 
 func _on_node_added(node: Node) -> void:

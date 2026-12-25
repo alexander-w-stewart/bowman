@@ -61,4 +61,5 @@ func build() -> void:
 		lamp.cord = 170.0
 		lamp.position = Vector2(lx, FLOOR_Y - 760.0 + 40.0 + 170.0)
 		add(lamp)
+	light_hud()
 	d._frame_margin = 1350.0

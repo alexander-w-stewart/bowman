@@ -55,6 +55,7 @@ func build() -> void:
 			var deck := n as PlatformDeck
 			ghost.spots.append(deck.global_position + Vector2(randf_range(-0.3, 0.3) * deck.width, -10.0))
 	add(ghost, false)
+	light_hud()
 	d._frame_margin = 1000.0
 
 

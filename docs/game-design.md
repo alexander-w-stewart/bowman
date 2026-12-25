@@ -17,6 +17,8 @@
 - **Walk:** A/D (or the arrow keys) on the keyboard, the left stick or d-pad on a controller. You can walk while drawing, but slower, and the bow sways: a shot loosed on the move leaves along the sway plus a little random spread, so stand still for the best accuracy. In Duel you can walk up to 300 px either side of your starting spot.
 - No trajectory preview: judge the shot yourself.
 - Esc / P / Start pauses.
+- **Full screen:** on or off in Settings (saved). Wider or taller screens than 16:9 show more of the scene instead of black bars.
+- **After a duel:** Rematch (same level), Random map (same players and options on a random other level; the Moon only once found) or Main menu.
 
 ## Modes
 | Mode | Players | Goal |

@@ -50,9 +50,5 @@ func build() -> void:
 		a.jump_gravity *= 0.32
 		a.jump_speed *= 0.72
 		a.bow.gravity *= 0.35
-	# Light HUD text on the black sky.
-	for path in ["HUD/P1Name", "HUD/P2Name", "HUD/TurnLabel"]:
-		var l := d.get_node_or_null(path) as Label
-		if l:
-			l.add_theme_color_override("font_color", Color(0.92, 0.92, 0.96))
+	light_hud()
 	d._frame_margin = 1100.0

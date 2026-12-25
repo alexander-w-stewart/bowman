@@ -35,8 +35,9 @@ func _process(delta: float) -> void:
 func spawn() -> Bird:
 	var bird := _pick().instantiate() as Bird
 	var from_left := randf() < 0.5
-	var view := get_viewport().get_visible_rect()
-	bird.position = Vector2(-60.0 if from_left else view.size.x + 60.0, randf_range(sky_top, sky_bottom))
+	# The part of the world on screen (more than 1920 wide on a wide monitor).
+	var view := get_viewport().get_canvas_transform().affine_inverse() * get_viewport().get_visible_rect()
+	bird.position = Vector2(view.position.x - 60.0 if from_left else view.end.x + 60.0, randf_range(sky_top, sky_bottom))
 	bird.direction = 1 if from_left else -1
 	(container if container else get_parent()).add_child(bird)
 	bird_spawned.emit(bird)

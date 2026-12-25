@@ -12,18 +12,26 @@ const CROUCH_CONES := [45.0, 90.0, 135.0]
 const CROUCH_NAMES := ["Narrow", "Normal", "Wide"]
 const CROUCH_HELP := "Crouch by pushing the left stick down within %d° of straight down (S or down on the keyboard). Wider is easier to trigger, but walking diagonally may crouch by accident."
 
+const FULLSCREEN_NAMES := ["Off", "On"]
+const FULLSCREEN_HELP := [
+	"Play in a window.",
+	"Fill the whole screen.",
+]
+
+@onready var fullscreen_button: Button = %FullscreenButton
 @onready var sprint_button: Button = %SprintButton
 @onready var crouch_button: Button = %CrouchButton
 @onready var help: Label = %Help
 
 
 func _ready() -> void:
+	fullscreen_button.pressed.connect(_change.bind(fullscreen_button, 1))
 	sprint_button.pressed.connect(_change.bind(sprint_button, 1))
 	crouch_button.pressed.connect(_change.bind(crouch_button, 1))
-	for b: Button in [sprint_button, crouch_button, %BackButton]:
+	for b: Button in [fullscreen_button, sprint_button, crouch_button, %BackButton]:
 		b.focus_entered.connect(_refresh)
 	%BackButton.pressed.connect(_back)
-	sprint_button.grab_focus()
+	fullscreen_button.grab_focus()
 	_refresh()
 
 
@@ -32,9 +40,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	var focused := vp.gui_get_focus_owner()
 	if event.is_action_pressed(&"ui_cancel"):
 		_back()
-	elif focused in [sprint_button, crouch_button] and event.is_action_pressed(&"ui_left"):
+	elif focused in [fullscreen_button, sprint_button, crouch_button] and event.is_action_pressed(&"ui_left"):
 		_change(focused, -1)
-	elif focused in [sprint_button, crouch_button] and event.is_action_pressed(&"ui_right"):
+	elif focused in [fullscreen_button, sprint_button, crouch_button] and event.is_action_pressed(&"ui_right"):
 		_change(focused, 1)
 	else:
 		return
@@ -42,7 +50,9 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _change(button: Button, step: int) -> void:
-	if button == sprint_button:
+	if button == fullscreen_button:
+		Game.settings.fullscreen = not Game.settings.fullscreen
+	elif button == sprint_button:
 		Game.settings.sprint_toggle = not Game.settings.sprint_toggle
 	else:
 		var i := wrapi(_cone_index() + step, 0, CROUCH_CONES.size())
@@ -61,12 +71,16 @@ func _cone_index() -> int:
 
 
 func _refresh() -> void:
+	var f := 1 if Game.settings.fullscreen else 0
 	var s := 1 if Game.settings.sprint_toggle else 0
 	var c := _cone_index()
+	fullscreen_button.text = "Full screen:  < %s >" % FULLSCREEN_NAMES[f]
 	sprint_button.text = "Sprint:  < %s >" % SPRINT_NAMES[s]
 	crouch_button.text = "Crouch cone:  < %s  %d° >" % [CROUCH_NAMES[c], CROUCH_CONES[c]]
 	if crouch_button.has_focus():
 		help.text = CROUCH_HELP % int(CROUCH_CONES[c] / 2.0)
+	elif fullscreen_button.has_focus():
+		help.text = FULLSCREEN_HELP[f]
 	elif sprint_button.has_focus():
 		help.text = SPRINT_HELP[s]
 	else:

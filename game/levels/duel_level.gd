@@ -51,6 +51,16 @@ func sky(top: Color, bottom: Color, far: Color, near: Color) -> void:
 		b.near_hills = near
 
 
+## Light HUD text with a dark outline, for levels with a dark background.
+func light_hud() -> void:
+	for path in ["HUD/P1Name", "HUD/P2Name", "HUD/TurnLabel"]:
+		var l := d.get_node_or_null(path) as Label
+		if l:
+			l.add_theme_color_override("font_color", Color(0.92, 0.92, 0.96))
+			l.add_theme_color_override("font_outline_color", Color(0.08, 0.08, 0.1))
+			l.add_theme_constant_override("outline_size", 10)
+
+
 func crate(bottom: Vector2, size: Variant, style := Crate.Style.WOOD, anchored := false, hits := 3) -> Crate:
 	var c := Crate.new()
 	c.size = size if size is Vector2 else Vector2(size, size)

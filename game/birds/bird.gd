@@ -76,8 +76,8 @@ func _process(delta: float) -> void:
 			position.y = _base_y + pow(absf(sin(_t * frequency * 0.9)), 6.0) * amplitude * 3.0
 		_:
 			position.y = _base_y
-	var view := get_viewport_rect()
-	if (direction > 0 and position.x > view.size.x + 200.0) or (direction < 0 and position.x < -200.0):
+	var view := get_canvas_transform().affine_inverse() * get_viewport_rect()
+	if (direction > 0 and position.x > view.end.x + 200.0) or (direction < 0 and position.x < view.position.x - 200.0):
 		escaped.emit(self)
 		queue_free()
 

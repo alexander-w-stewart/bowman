@@ -169,6 +169,11 @@ unique_name_in_owner = true
 layout_mode = 2
 text = "Rematch"
 
+[node name="RandomButton" type="Button" parent="HUD/EndPanel/Panel/VBox"]
+unique_name_in_owner = true
+layout_mode = 2
+text = "Random map"
+
 [node name="MenuButton" type="Button" parent="HUD/EndPanel/Panel/VBox"]
 unique_name_in_owner = true
 layout_mode = 2

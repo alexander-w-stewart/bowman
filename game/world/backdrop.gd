@@ -2,6 +2,7 @@
 class_name Backdrop
 extends Node2D
 ## A sky gradient with a sun, clouds and two layers of distant hills, all drawn in code.
+## Laid out for `size`, and carried on past it to fill wider or taller screens.
 
 @export var size := Vector2(1920, 1080):
 	set(v):
@@ -54,8 +55,25 @@ func _process(delta: float) -> void:
 	queue_redraw()
 
 
+## What the screen shows, in local coordinates, always at least `size`.
+func _view() -> Rect2:
+	var r := Rect2(Vector2.ZERO, size)
+	if Engine.is_editor_hint():
+		return r
+	return r.merge(get_global_transform_with_canvas().affine_inverse() * get_viewport_rect()).grow(40.0)
+
+
+## The x offsets that repeat something every `period` pixels across the view.
+func _repeats(view: Rect2, period: float) -> Array:
+	return range(floori(view.position.x / period), ceili(view.end.x / period)).map(
+		func(i: int) -> float: return i * period)
+
+
 func _draw() -> void:
-	draw_polygon(PackedVector2Array([Vector2.ZERO, Vector2(size.x, 0), size, Vector2(0, size.y)]),
+	var view := _view()
+	draw_rect(Rect2(view.position, Vector2(view.size.x, -view.position.y)), sky_top)
+	draw_rect(Rect2(view.position.x, size.y, view.size.x, view.end.y - size.y), sky_bottom)
+	draw_polygon(PackedVector2Array([Vector2(view.position.x, 0), Vector2(view.end.x, 0), Vector2(view.end.x, size.y), Vector2(view.position.x, size.y)]),
 		PackedColorArray([sky_top, sky_top, sky_bottom, sky_bottom]))
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_value
@@ -63,7 +81,9 @@ func _draw() -> void:
 		for i in 140:
 			var p := Vector2(rng.randf() * size.x, rng.randf() * size.y * 0.7)
 			var tw := 0.6 + 0.4 * sin(_t * rng.randf_range(1.0, 3.0) + i)
-			draw_circle(p, rng.randf_range(1.0, 2.6), Color(1, 1, 1, tw))
+			var star := rng.randf_range(1.0, 2.6)
+			for dx: float in _repeats(view, size.x):
+				draw_circle(p + Vector2(dx, 0), star, Color(1, 1, 1, tw))
 		# The Earth, where the sun would be.
 		draw_circle(sun_position, 64, Color(0.25, 0.45, 0.85), true, -1.0, true)
 		for k in 5:
@@ -84,8 +104,9 @@ func _draw() -> void:
 		var cx := fposmod(rng.randf_range(0, size.x) + _t * cloud_speed * rng.randf_range(0.6, 1.4), size.x + 400) - 200
 		var cy := rng.randf_range(80, size.y * 0.35)
 		var s := rng.randf_range(0.7, 1.3)
-		for j in 4:
-			draw_circle(Vector2(cx + (j - 1.5) * 38 * s, cy - (12 if j % 3 else 0) * s), (34 - absf(j - 1.5) * 6) * s, Color(1, 1, 1, 0.85), true, -1.0, true)
+		for dx: float in _repeats(view.grow(200.0), size.x + 400.0):
+			for j in 4:
+				draw_circle(Vector2(cx + dx + (j - 1.5) * 38 * s, cy - (12 if j % 3 else 0) * s), (34 - absf(j - 1.5) * 6) * s, Color(1, 1, 1, 0.85), true, -1.0, true)
 	_hills(rng, size.y * 0.62, 90.0, far_hills)
 	_hills(rng, size.y * 0.74, 70.0, near_hills)
 
@@ -95,10 +116,12 @@ func _hills(rng: RandomNumberGenerator, base: float, amp: float, color: Color) -
 	var f1 := rng.randf_range(0.002, 0.004)
 	var f2 := rng.randf_range(0.006, 0.01)
 	var ph := rng.randf() * TAU
-	var x := 0.0
-	while x <= size.x + 40.0:
+	var view := _view()
+	var x := floorf(view.position.x / 40.0) * 40.0
+	var left := x
+	while x <= view.end.x + 40.0:
 		pts.append(Vector2(x, base - amp * (0.6 * sin(x * f1 + ph) + 0.4 * sin(x * f2 + ph * 2.0))))
 		x += 40.0
-	pts.append(Vector2(size.x + 40, size.y))
-	pts.append(Vector2(0, size.y))
+	pts.append(Vector2(x - 40.0, view.end.y))
+	pts.append(Vector2(left, view.end.y))
 	draw_colored_polygon(pts, color)

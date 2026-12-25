@@ -26,6 +26,9 @@ extends StaticBody2D
 		edge_color = v
 		queue_redraw()
 @export var edge_width := 6.0
+## The drawing (not the collision) carries on flat this far past both ends, so
+## a wide screen never shows where the ground stops.
+@export var overdraw := 4000.0
 
 var _shape: CollisionPolygon2D
 
@@ -34,12 +37,12 @@ func _ready() -> void:
 	_rebuild()
 
 
-func _polygon() -> PackedVector2Array:
-	var poly := surface.duplicate()
+func _polygon(line: PackedVector2Array) -> PackedVector2Array:
+	var poly := line.duplicate()
 	if poly.size() < 2:
 		return PackedVector2Array()
-	poly.append(Vector2(surface[surface.size() - 1].x, bottom_y))
-	poly.append(Vector2(surface[0].x, bottom_y))
+	poly.append(Vector2(line[line.size() - 1].x, bottom_y))
+	poly.append(Vector2(line[0].x, bottom_y))
 	return poly
 
 
@@ -50,7 +53,7 @@ func _rebuild() -> void:
 	if _shape == null:
 		_shape = CollisionPolygon2D.new()
 		add_child(_shape)
-	_shape.polygon = _polygon()
+	_shape.polygon = _polygon(surface)
 
 
 ## Surface height (y) at a given local x.
@@ -64,13 +67,16 @@ func height_at(x: float) -> float:
 
 
 func _draw() -> void:
-	var poly := _polygon()
-	if poly.is_empty():
+	if surface.size() < 2:
 		return
+	var line := surface.duplicate()
+	line.insert(0, surface[0] - Vector2(overdraw, 0))
+	line.append(surface[surface.size() - 1] + Vector2(overdraw, 0))
+	var poly := _polygon(line)
 	draw_colored_polygon(poly, dirt_color)
 	# A grass band following the surface.
-	var grass := surface.duplicate()
-	for i in range(surface.size() - 1, -1, -1):
-		grass.append(surface[i] + Vector2(0, 28))
+	var grass := line.duplicate()
+	for i in range(line.size() - 1, -1, -1):
+		grass.append(line[i] + Vector2(0, 28))
 	draw_colored_polygon(grass, fill_color)
-	draw_polyline(surface, edge_color, edge_width, true)
+	draw_polyline(line, edge_color, edge_width, true)

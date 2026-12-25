@@ -77,6 +77,7 @@ func _ready() -> void:
 	archers = [$Archer1, $Archer2]
 	end_panel.hide()
 	%AgainButton.pressed.connect(get_tree().reload_current_scene)
+	%RandomButton.pressed.connect(Game.goto_random_duel)
 	%MenuButton.pressed.connect(Game.goto.bind(Game.MAIN_MENU))
 	var ai_flags := [Game.duel.p1_ai, Game.duel.p2_ai]
 	for i in 2:
